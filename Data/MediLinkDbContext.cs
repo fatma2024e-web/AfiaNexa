@@ -267,9 +267,15 @@ public class MediLinkDbContext : IdentityDbContext<ApplicationUser>
         foreach (var entry in ChangeTracker.Entries().Where(e => e.State == EntityState.Modified))
         {
             var prop = entry.Properties.FirstOrDefault(p => p.Metadata.Name == "ConcurrencyStamp");
-            if (prop is not null)
+            if (prop is null) continue;
+
+            if (prop.Metadata.ClrType == typeof(Guid) || prop.Metadata.ClrType == typeof(Guid?))
             {
                 prop.CurrentValue = Guid.NewGuid();
+            }
+            else if (prop.Metadata.ClrType == typeof(string))
+            {
+                prop.CurrentValue = Guid.NewGuid().ToString("D");
             }
         }
     }

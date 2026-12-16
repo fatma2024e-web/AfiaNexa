@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: afianexa
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /Account/Login
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Database__Provider
+        value: Sqlite
+      - key: ConnectionStrings__SqliteConnection
+        value: Data Source=medilink_dev.db
