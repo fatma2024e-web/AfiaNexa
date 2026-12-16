@@ -5,8 +5,11 @@
 }
 
 <div class="container py-5" style="max-width: 620px;">
-    <div class="ml-card p-4 border-danger border-opacity-50">
-        <div class="badge bg-danger mb-2">403 &middot; @T.Pick("تصريح وصول مطلوب", "Authorization Required")</div>
+    <div class="ml-card p-4 border-danger border-opacity-50 shadow-lg">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <img src="~/images/afianexa-mark.svg" alt="AfiaNexa" width="32" height="32" />
+            <span class="badge bg-danger">403 &middot; @T.Pick("تصريح وصول مطلوب", "Authorization Required")</span>
+        </div>
         <h1 class="h4 fw-bold">@T.Pick("غير مصرح لك بالوصول إلى هذه الصفحة", "Access Denied")</h1>
         <p class="text-muted mb-3">
             @T.Pick("صلاحيات دورك الوظيفي أو انتماؤك للمستشفى لا تسمح بالوصول إلى هذا المورد. يتم تطبيق هذه القواعد على الخادم لحماية خصوصية المرضى وفصل الصلاحيات.", "Your current role or hospital assignment does not permit access to this resource. This boundary is enforced on the server.")

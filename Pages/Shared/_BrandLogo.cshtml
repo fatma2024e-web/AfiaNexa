@@ -1,0 +1,13 @@
+@{
+    var isDark = ViewData["BrandDark"] is true;
+    var subtitle = ViewData["BrandSubtitle"] as string ?? "Healthcare, Without Boundaries.";
+}
+<div class="an-brand-lockup">
+    <img src="~/images/afianexa-mark.svg" alt="AfiaNexa" class="an-brand-mark" width="38" height="38" />
+    <div class="an-brand-copy">
+        <div class="an-brand-name @(isDark ? "text-white" : "text-dark")" dir="ltr">
+            <span class="ltr-inline">Afia<span class="an-brand-accent">Nexa</span></span>
+        </div>
+        <div class="an-brand-sub @(isDark ? "an-brand-sub-dark" : "")" dir="ltr">@subtitle</div>
+    </div>
+</div>

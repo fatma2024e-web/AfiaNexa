@@ -4,36 +4,58 @@
     ViewData["Title"] = T.Pick("نظرة عامة", "Overview");
 }
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <div>
-        <h2 class="h5 fw-bold mb-1">@T.Pick($"مرحباً، {Model.Staff.User.FullName}", $"Welcome, {Model.Staff.User.FullName}")</h2>
-        <p class="text-muted small mb-0">
-            @T.RoleName(Model.Staff.Role) &middot; @Model.Staff.Hospital.Name (<span class="ltr-inline">@Model.Staff.Hospital.Code</span>)
-        </p>
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-        @if (Model.Staff.IsDoctor || Model.Staff.IsNurse)
-        {
-            <a asp-page="/Emergency/Intake" class="btn btn-danger btn-sm fw-semibold">@T.Pick("استقبال الطوارئ (QR / بدون QR)", "Emergency Intake")</a>
-            <a asp-page="/Patients/Create" class="btn btn-outline-primary btn-sm">+ @T.Pick("تسجيل مريض", "Register Patient")</a>
-        }
-        @if (Model.Staff.IsDoctor)
-        {
-            <a asp-page="/Referrals/Create" class="btn btn-primary btn-sm">+ @T.Pick("إنشاء تحويل", "Create Referral")</a>
-        }
-        @if (Model.Staff.IsReceivingStaff)
-        {
-            <a asp-page="/Referrals/Index" asp-route-Status="@ReferralStatus.Pending" class="btn btn-primary btn-sm">@T.Pick("مراجعة التحويلات المعلقة", "Review Pending Referrals")</a>
-        }
-        @if (Model.Staff.IsHospitalAdmin)
-        {
-            <a asp-page="/Admin/Users/Create" class="btn btn-primary btn-sm">+ @T.Pick("إضافة مستخدم", "Add Staff User")</a>
-            <a asp-page="/Admin/PatientAccounts" class="btn btn-outline-primary btn-sm">@T.Pick("حسابات بوابة المرضى", "Patient Portal Accounts")</a>
-        }
-        @if (Model.Staff.IsItSecurityAdmin || Model.Staff.IsHospitalAdmin)
-        {
-            <a asp-page="/AuditLog/Index" class="btn btn-outline-dark btn-sm">@T.Pick("فتح سجل المراجعة", "Open Audit Log")</a>
-        }
+<div class="an-hero-banner mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 position-relative" style="z-index: 1;">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge bg-info text-dark">@T.RoleName(Model.Staff.Role)</span>
+                <span class="badge bg-white bg-opacity-10 text-white border border-white border-opacity-25">
+                    @Model.Staff.Hospital.Name (<span class="ltr-inline">@Model.Staff.Hospital.Code</span>)
+                </span>
+            </div>
+            <h2 class="h4 fw-bold mb-1 text-white">@T.Pick($"مرحباً، {Model.Staff.User.FullName}", $"Welcome back, {Model.Staff.User.FullName}")</h2>
+            <p class="an-hero-sub mb-0">
+                @if (Model.Staff.IsItSecurityAdmin)
+                {
+                    @T.Pick("مراقبة شاملة لأمن النظام وسجلات المراجعة وجلسات Break-Glass عبر المستشفيين.", "System-wide security telemetry, immutable audit trail, and Break-Glass oversight across both hospitals.")
+                }
+                else
+                {
+                    @T.Pick("لوحة تنسيق الرعاية الطبية والتحويلات الطارئة والوصول السريع لإجراءات مستشفاك.", "Coordinated medical history, emergency intake, and cross-hospital referral workspace for your facility.")
+                }
+            </p>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+            @if (Model.Staff.IsDoctor || Model.Staff.IsNurse)
+            {
+                <a asp-page="/Emergency/Intake" class="btn btn-danger btn-sm fw-semibold shadow-sm">
+                    @T.Pick("استقبال الطوارئ (QR / بدون QR)", "Emergency Intake")
+                </a>
+                <a asp-page="/Patients/Create" class="btn btn-light btn-sm fw-semibold">+ @T.Pick("تسجيل مريض", "Register Patient")</a>
+            }
+            @if (Model.Staff.IsDoctor)
+            {
+                <a asp-page="/Referrals/Create" class="btn btn-info text-dark btn-sm fw-semibold">+ @T.Pick("إنشاء تحويل", "Create Referral")</a>
+            }
+            @if (Model.Staff.IsReceivingStaff)
+            {
+                <a asp-page="/Referrals/Index" asp-route-Status="@ReferralStatus.Pending" class="btn btn-info text-dark btn-sm fw-semibold">@T.Pick("مراجعة التحويلات المعلقة", "Review Pending Referrals")</a>
+            }
+            @if (Model.Staff.IsHospitalAdmin)
+            {
+                <a asp-page="/Admin/Users/Create" class="btn btn-light btn-sm fw-semibold">+ @T.Pick("إضافة مستخدم", "Add Staff User")</a>
+                <a asp-page="/Admin/PatientAccounts" class="btn btn-outline-light btn-sm">@T.Pick("حسابات بوابة المرضى", "Patient Portal Accounts")</a>
+            }
+            @if (Model.Staff.IsItSecurityAdmin || Model.Staff.IsHospitalAdmin)
+            {
+                <a asp-page="/AuditLog/Index" class="btn btn-light btn-sm fw-semibold">@T.Pick("فتح سجل المراجعة", "Open Audit Log")</a>
+            }
+            @if (Model.Staff.IsItSecurityAdmin)
+            {
+                <a asp-page="/Emergency/BreakGlassReview" class="btn btn-warning text-dark btn-sm fw-semibold">@T.Pick("مراجعة Break-Glass", "Review Break-Glass")</a>
+            }
+        </div>
     </div>
 </div>
 
@@ -43,28 +65,48 @@
     {
         <div class="col-sm-6 col-xl-3">
             <div class="ml-stat-card">
-                <div class="ml-stat-label">@T.Pick("أحداث المراجعة (٧ أيام)", "Audit Events (7 Days)")</div>
+                <div class="an-stat-top">
+                    <div class="ml-stat-label">@T.Pick("أحداث المراجعة (٧ أيام)", "Audit Events (7 Days)")</div>
+                    <span class="an-stat-icon" aria-hidden="true">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+                    </span>
+                </div>
                 <div class="ml-stat-value">@Model.TotalAuditEventsLast7Days</div>
                 <div class="small text-muted mt-1">@T.Pick("نطاق المستشفى والدخول", "Facility & Auth scope")</div>
             </div>
         </div>
         <div class="col-sm-6 col-xl-3">
             <div class="ml-stat-card border-danger border-opacity-25">
-                <div class="ml-stat-label text-danger">@T.Pick("محاولات مرفوضة / فاشلة", "Denied / Failed (7 Days)")</div>
+                <div class="an-stat-top">
+                    <div class="ml-stat-label text-danger">@T.Pick("محاولات مرفوضة / فاشلة", "Denied / Failed (7 Days)")</div>
+                    <span class="an-stat-icon red" aria-hidden="true">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+                    </span>
+                </div>
                 <div class="ml-stat-value text-danger">@Model.SecurityDeniedOrFailedCount</div>
                 <div class="small text-muted mt-1">@T.Pick("حظر الصلاحيات والدخول", "Sign-in & RBAC blocks")</div>
             </div>
         </div>
         <div class="col-sm-6 col-xl-3">
             <div class="ml-stat-card">
-                <div class="ml-stat-label">@T.Pick("طاقم المستشفى النشط", "Active Facility Staff")</div>
+                <div class="an-stat-top">
+                    <div class="ml-stat-label">@T.Pick("طاقم المستشفى النشط", "Active Facility Staff")</div>
+                    <span class="an-stat-icon teal" aria-hidden="true">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
+                    </span>
+                </div>
                 <div class="ml-stat-value">@Model.FacilityUsersCount</div>
                 <div class="small text-muted mt-1">@Model.Staff.Hospital.Name</div>
             </div>
         </div>
         <div class="col-sm-6 col-xl-3">
             <div class="ml-stat-card">
-                <div class="ml-stat-label">@T.Pick("سلامة سجل المراجعة", "Audit Integrity")</div>
+                <div class="an-stat-top">
+                    <div class="ml-stat-label">@T.Pick("سلامة سجل المراجعة", "Audit Integrity")</div>
+                    <span class="an-stat-icon green" aria-hidden="true">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                    </span>
+                </div>
                 <div class="ml-stat-value text-success fs-4 mt-2">@T.Pick("للقراءة فقط", "Append-Only")</div>
                 <div class="small text-muted mt-1">@T.Pick("يمنع التعديل أو الحذف", "Mutations blocked")</div>
             </div>
@@ -74,21 +116,36 @@
     {
         <div class="col-sm-6 col-xl-3">
             <div class="ml-stat-card">
-                <div class="ml-stat-label">@T.Pick("مرضى المستشفى", "Facility Patients")</div>
+                <div class="an-stat-top">
+                    <div class="ml-stat-label">@T.Pick("مرضى المستشفى", "Facility Patients")</div>
+                    <span class="an-stat-icon teal" aria-hidden="true">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                    </span>
+                </div>
                 <div class="ml-stat-value">@Model.FacilityPatientsCount</div>
                 <div class="small text-muted mt-1">@T.Pick("مسجلون في", "Registered at") @Model.Staff.Hospital.Name</div>
             </div>
         </div>
         <div class="col-sm-6 col-xl-3">
             <div class="ml-stat-card">
-                <div class="ml-stat-label">@T.Pick("تحويلات واردة معلقة", "Incoming Pending")</div>
+                <div class="an-stat-top">
+                    <div class="ml-stat-label">@T.Pick("تحويلات واردة معلقة", "Incoming Pending")</div>
+                    <span class="an-stat-icon amber" aria-hidden="true">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    </span>
+                </div>
                 <div class="ml-stat-value text-warning">@Model.IncomingPendingReferralsCount</div>
                 <div class="small text-muted mt-1">@T.Pick("بانتظار المراجعة", "Awaiting intake review")</div>
             </div>
         </div>
         <div class="col-sm-6 col-xl-3">
             <div class="ml-stat-card">
-                <div class="ml-stat-label">@T.Pick("تحويلات واردة نشطة", "Incoming Active")</div>
+                <div class="an-stat-top">
+                    <div class="ml-stat-label">@T.Pick("تحويلات واردة نشطة", "Incoming Active")</div>
+                    <span class="an-stat-icon" aria-hidden="true">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                    </span>
+                </div>
                 <div class="ml-stat-value text-primary">@Model.IncomingActiveReferralsCount</div>
                 <div class="small text-muted mt-1">@T.Pick("مقبولة أو قيد التنفيذ", "Accepted or In Progress")</div>
             </div>
@@ -97,13 +154,23 @@
             <div class="ml-stat-card">
                 @if (Model.Staff.IsHospitalAdmin)
                 {
-                    <div class="ml-stat-label">@T.Pick("حسابات الطاقم النشطة", "Active Staff Accounts")</div>
+                    <div class="an-stat-top">
+                        <div class="ml-stat-label">@T.Pick("حسابات الطاقم النشطة", "Active Staff Accounts")</div>
+                        <span class="an-stat-icon green" aria-hidden="true">
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5z"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+                        </span>
+                    </div>
                     <div class="ml-stat-value">@Model.FacilityUsersCount</div>
                     <div class="small text-muted mt-1">@Model.Staff.Hospital.Name</div>
                 }
                 else
                 {
-                    <div class="ml-stat-label">@T.Pick("تحويلات صادرة / مرفوضة", "Outgoing / Rejected")</div>
+                    <div class="an-stat-top">
+                        <div class="ml-stat-label">@T.Pick("تحويلات صادرة / مرفوضة", "Outgoing / Rejected")</div>
+                        <span class="an-stat-icon red" aria-hidden="true">
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>
+                        </span>
+                    </div>
                     <div class="ml-stat-value">@Model.OutgoingReferralsCount <span class="fs-6 text-danger">/ @Model.RejectedReferralsCount</span></div>
                     <div class="small text-muted mt-1">@T.Pick("من", "From") @Model.Staff.Hospital.Name</div>
                 }
@@ -114,20 +181,26 @@
 
 @if (Model.Staff.IsItSecurityAdmin)
 {
-    <div class="ml-card p-3">
-        <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="ml-card overflow-hidden">
+        <div class="p-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
             <h3 class="h6 fw-bold mb-0">@T.Pick("أحدث أحداث الأمن والمراجعة", "Recent Security & Audit Activity")</h3>
-            <a asp-page="/AuditLog/Index" class="small">@T.Pick("عرض سجل المراجعة الكامل", "View Full Audit Log") &larr;</a>
+            <a asp-page="/AuditLog/Index" class="btn btn-outline-primary btn-sm">@T.Pick("عرض سجل المراجعة الكامل", "View Full Audit Log")</a>
         </div>
         @if (Model.RecentAuditEvents.Count == 0)
         {
-            <p class="text-muted small mb-0">@T.Pick("لا توجد أحداث مسجلة بعد.", "No audit activity recorded yet.")</p>
+            <div class="an-empty-state">
+                <div class="an-empty-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+                </div>
+                <div class="fw-semibold">@T.Pick("لا توجد أحداث مسجلة بعد.", "No audit activity recorded yet.")</div>
+                <p class="text-muted small mb-0">@T.Pick("ستظهر أحداث الدخول والمراجعة هنا تلقائياً.", "Authentication and security events will appear here automatically.")</p>
+            </div>
         }
         else
         {
             <div class="table-responsive">
-                <table class="table table-sm align-middle small mb-0">
-                    <thead class="table-light">
+                <table class="table table-hover align-middle small mb-0">
+                    <thead>
                         <tr>
                             <th>@T.Pick("الوقت (UTC)", "Time (UTC)")</th>
                             <th>@T.Pick("المنفذ", "Actor")</th>
@@ -141,10 +214,10 @@
                         {
                             <tr>
                                 <td class="text-nowrap ltr-inline">@ev.TimestampUtc.ToString("yyyy-MM-dd HH:mm")</td>
-                                <td class="ltr-inline">@ev.ActorIdentifier</td>
+                                <td class="ltr-inline fw-semibold">@ev.ActorIdentifier</td>
                                 <td><code class="ltr-inline">@ev.Action</code></td>
                                 <td>
-                                    <span class="badge @(ev.Outcome == AuditOutcome.Success ? "bg-success" : ev.Outcome == AuditOutcome.Denied ? "bg-danger" : "bg-warning text-dark")">
+                                    <span class="badge @(ev.Outcome == AuditOutcome.Success ? "bg-success-subtle text-success border border-success-subtle" : ev.Outcome == AuditOutcome.Denied ? "bg-danger-subtle text-danger border border-danger-subtle" : "bg-warning-subtle text-warning-emphasis border border-warning-subtle")">
                                         @T.AuditOutcomeLabel(ev.Outcome)
                                     </span>
                                 </td>
@@ -159,20 +232,26 @@
 }
 else
 {
-    <div class="ml-card p-3">
-        <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="ml-card overflow-hidden">
+        <div class="p-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
             <h3 class="h6 fw-bold mb-0">@T.Pick("أحدث حركة التحويلات", "Recent Referral Activity")</h3>
-            <a asp-page="/Referrals/Index" class="small">@T.Pick("عرض كل التحويلات", "View All Referrals")</a>
+            <a asp-page="/Referrals/Index" class="btn btn-outline-primary btn-sm">@T.Pick("عرض كل التحويلات", "View All Referrals")</a>
         </div>
         @if (Model.RecentReferrals.Count == 0)
         {
-            <p class="text-muted small mb-0">@T.Pick("لا توجد تحويلات مسجلة لهذا المستشفى بعد.", "No referrals recorded for your facility yet.")</p>
+            <div class="an-empty-state">
+                <div class="an-empty-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>
+                </div>
+                <div class="fw-semibold">@T.Pick("لا توجد تحويلات مسجلة لهذا المستشفى بعد.", "No referrals recorded for your facility yet.")</div>
+                <p class="text-muted small mb-0">@T.Pick("ستظهر هنا التحويلات الصادرة أو الواردة بمجرد إنشائها.", "Outgoing and incoming referrals will appear here once created.")</p>
+            </div>
         }
         else
         {
             <div class="table-responsive">
-                <table class="table table-sm align-middle small mb-0">
-                    <thead class="table-light">
+                <table class="table table-hover align-middle small mb-0">
+                    <thead>
                         <tr>
                             <th>@T.Pick("رقم التحويل", "Referral #")</th>
                             <th>@T.Pick("معرّف المريض", "Patient ID")</th>
@@ -187,9 +266,15 @@ else
                         @foreach (var r in Model.RecentReferrals)
                         {
                             <tr>
-                                <td class="fw-semibold ltr-inline">@r.ReferralNumber</td>
+                                <td class="fw-bold text-primary ltr-inline">@r.ReferralNumber</td>
                                 <td class="ltr-inline">@r.Patient?.PatientIdentifier</td>
-                                <td><span class="ltr-inline">@r.FromHospital?.Code &rarr; @r.ToHospital?.Code</span></td>
+                                <td>
+                                    <span class="ltr-inline">
+                                        <span class="badge bg-light text-dark border">@r.FromHospital?.Code</span>
+                                        &rarr;
+                                        <span class="badge bg-light text-dark border">@r.ToHospital?.Code</span>
+                                    </span>
+                                </td>
                                 <td class="ltr-inline">@r.RequiredSpecialty</td>
                                 <td><span class="badge badge-urgency-@r.Urgency">@T.UrgencyLabel(r.Urgency)</span></td>
                                 <td><span class="badge badge-status-@r.Status">@T.ReferralStatusLabel(r.Status)</span></td>

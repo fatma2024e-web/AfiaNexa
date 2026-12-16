@@ -166,7 +166,7 @@ function initMediLinkHelpChats(isArabic) {
                 meta.textContent = isArabic ? "أنت" : "You";
             } else {
                 const nameSpan = document.createElement("span");
-                nameSpan.textContent = isArabic ? "مساعد ميدي لينك" : "MediLink AI";
+                nameSpan.textContent = isArabic ? "مساعد AfiaNexa" : "AfiaNexa AI";
                 meta.appendChild(nameSpan);
 
                 if (msg.mode === "operational") {
@@ -231,7 +231,7 @@ function initMediLinkHelpChats(isArabic) {
                         const link = document.createElement("a");
                         link.href = rec.url;
                         link.className = "btn btn-link btn-sm p-0 text-decoration-none";
-                        link.textContent = isArabic ? "فتح السجل في ميدي لينك ←" : "Open record →";
+                        link.textContent = isArabic ? "فتح السجل في AfiaNexa ←" : "Open record →";
                         linkWrap.appendChild(link);
                         card.appendChild(linkWrap);
                     }

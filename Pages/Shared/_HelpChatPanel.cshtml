@@ -11,7 +11,7 @@
 
     <div class="ml-ai-disclaimer mb-3 d-flex align-items-start justify-content-between gap-2 flex-wrap">
         <div>
-            <strong>@T.Pick("مساعد ميدي لينك الذكي (التوثيق + البيانات المصرح بها):", "MediLink Operational & Documentation AI:")</strong>
+            <strong>@T.Pick("مساعد AfiaNexa الذكي (التوثيق + البيانات المصرح بها):", "AfiaNexa Operational & Documentation AI:")</strong>
             <span>@T.Pick("يجيب عن ميزات النظام من الوثائق الرسمية، ويستعلم عن البيانات التشغيلية الحية (مثل التحويلات والمهام) ضمن صلاحياتك ومستشفاك فقط. لا يشخص ولا يوصي بعلاج.", "Answers project questions from official docs and retrieves authorized live hospital operational data (referrals, tasks, counts) within your role and hospital scope. Read-only and non-diagnostic.")</span>
         </div>
         <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" data-help-clear>
@@ -41,7 +41,7 @@
                 </button>
             }
             <button type="button" class="btn btn-outline-secondary btn-sm ml-quick-chip" data-help-chip="What is MediLink?">
-                @T.Pick("ما هو ميدي لينك؟", "What is MediLink?")
+                @T.Pick("ما هي منصة AfiaNexa؟", "What is AfiaNexa?")
             </button>
             <button type="button" class="btn btn-outline-secondary btn-sm ml-quick-chip" data-help-chip="How can I register an unidentified patient?">
                 @T.Pick("كيف أسجل مريضاً مجهول الهوية؟", "Explain emergency registration")
@@ -51,8 +51,8 @@
 
     <div class="ml-chat-messages" data-help-messages role="log" aria-live="polite" aria-label="@T.Pick("سجل المحادثة", "Chat Conversation")">
         <div class="ml-chat-empty text-center text-muted small py-4" data-help-empty>
-            <div class="fw-semibold text-dark mb-1">@T.Pick("مرحباً بك في مساعد ميدي لينك", "Welcome to the MediLink AI Assistant")</div>
-            <div>@T.Pick("اسأل عن التحويلات المعلقة، حالة تحويل محدد، مهامك الحالية، أو كيفية استخدام النظام.", "Ask about pending referrals, a referral status (e.g. REF-2026-0001), your pending tasks, or how MediLink works.")</div>
+            <div class="fw-semibold text-dark mb-1">@T.Pick("مرحباً بك في مساعد AfiaNexa الذكي", "Welcome to the AfiaNexa AI Assistant")</div>
+            <div>@T.Pick("اسأل عن التحويلات المعلقة، حالة تحويل محدد، مهامك الحالية، أو كيفية استخدام النظام.", "Ask about pending referrals, a referral status (e.g. REF-2026-0001), your pending tasks, or how AfiaNexa works.")</div>
         </div>
     </div>
 
@@ -67,7 +67,7 @@
         @Html.AntiForgeryToken()
         <div class="input-group">
             <label class="visually-hidden" for="@(isDrawer ? "helpDrawerInput" : "helpPageInput")">
-                @T.Pick("اكتب سؤالك حول ميدي لينك", "Ask a question about MediLink")
+                @T.Pick("اكتب سؤالك حول AfiaNexa", "Ask a question about AfiaNexa")
             </label>
             <input type="text"
                    id="@(isDrawer ? "helpDrawerInput" : "helpPageInput")"
@@ -75,7 +75,7 @@
                    class="form-control"
                    maxlength="2000"
                    autocomplete="off"
-                   placeholder="@T.Pick("اسأل عن البيانات التشغيلية أو وثائق ميدي لينك...", "Ask about live referrals/tasks or MediLink documentation...")"
+                   placeholder="@T.Pick("اسأل عن البيانات التشغيلية أو وثائق AfiaNexa...", "Ask about live referrals/tasks or AfiaNexa documentation...")"
                    data-help-input />
             <button type="submit" class="btn btn-primary px-3 fw-semibold" data-help-submit>
                 @T.Pick("إرسال", "Send")

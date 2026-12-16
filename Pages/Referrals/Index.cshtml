@@ -69,7 +69,10 @@
 
 @if (Model.Referrals.Count == 0)
 {
-    <div class="ml-card p-5 text-center">
+    <div class="ml-card an-empty-state">
+        <div class="an-empty-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>
+        </div>
         <h2 class="h5 fw-semibold">@T.Pick("لا توجد تحويلات مطابقة", "No referrals match your filters")</h2>
         <p class="text-muted small mb-3">@T.Pick("عدّل خيارات التصفية لعرض التحويلات.", "Adjust the status, urgency, hospital, or date filters.")</p>
         <a asp-page="/Referrals/Index" class="btn btn-outline-secondary btn-sm">@T.Pick("إعادة ضبط", "Reset Filters")</a>

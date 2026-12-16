@@ -49,6 +49,17 @@
                 <option value="@AuditActions.PartnerLookupFailed">PartnerLookupFailed</option>
                 <option value="@AuditActions.PartnerSummaryConfirmed">PartnerSummaryConfirmed</option>
                 <option value="@AuditActions.TemporaryEmergencyCaseCreated">TemporaryEmergencyCaseCreated</option>
+                <option value="@AuditActions.TemporaryEmergencyCaseMerged">TemporaryEmergencyCaseMerged</option>
+                <option value="@AuditActions.TemporaryEmergencyCaseDuplicateLinked">TemporaryEmergencyCaseDuplicateLinked</option>
+                <option value="@AuditActions.TemporaryEmergencyCaseClosed">TemporaryEmergencyCaseClosed</option>
+                <option value="@AuditActions.QrTokenRotated">QrTokenRotated</option>
+                <option value="@AuditActions.QrTokenRevoked">QrTokenRevoked</option>
+                <option value="@AuditActions.BreakGlassRequested">BreakGlassRequested</option>
+                <option value="@AuditActions.BreakGlassViewed">BreakGlassViewed</option>
+                <option value="@AuditActions.BreakGlassDenied">BreakGlassDenied</option>
+                <option value="@AuditActions.BreakGlassReviewed">BreakGlassReviewed</option>
+                <option value="@AuditActions.OperationalAiQueried">OperationalAiQueried</option>
+                <option value="@AuditActions.OperationalAiDenied">OperationalAiDenied</option>
             </select>
         </div>
         <div class="col-md-2">
@@ -74,7 +85,10 @@
 
 @if (Model.Events.Count == 0)
 {
-    <div class="ml-card p-5 text-center">
+    <div class="ml-card an-empty-state">
+        <div class="an-empty-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+        </div>
         <h2 class="h5 fw-semibold">@T.Pick("لا توجد سجلات مطابقة", "No audit events match your filter")</h2>
         <p class="text-muted small mb-0">@T.Pick("جرّب توسيع معايير البحث.", "Try broadening your search criteria.")</p>
     </div>
@@ -105,7 +119,7 @@ else
                             <td><code class="ltr-inline">@ev.Action</code></td>
                             <td class="text-nowrap ltr-inline">@ev.TargetEntityType @ev.TargetEntityId</td>
                             <td>
-                                <span class="badge @(ev.Outcome == AuditOutcome.Success ? "bg-success" : ev.Outcome == AuditOutcome.Denied ? "bg-danger" : "bg-warning text-dark")">
+                                <span class="badge @(ev.Outcome == AuditOutcome.Success ? "bg-success-subtle text-success border border-success-subtle" : ev.Outcome == AuditOutcome.Denied ? "bg-danger-subtle text-danger border border-danger-subtle" : "bg-warning-subtle text-warning-emphasis border border-warning-subtle")">
                                     @T.AuditOutcomeLabel(ev.Outcome)
                                 </span>
                             </td>

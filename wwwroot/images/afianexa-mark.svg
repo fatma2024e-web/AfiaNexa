@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="afnGrad" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14b8a6" />
+      <stop offset="55%" stop-color="#0284c7" />
+      <stop offset="100%" stop-color="#0f5c7a" />
+    </linearGradient>
+    <linearGradient id="afnPulse" x1="12" y1="16" x2="36" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#bae6fd" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#afnGrad)" />
+  <rect x="3.5" y="3.5" width="41" height="41" rx="11.5" stroke="rgba(255,255,255,0.22)" stroke-width="1" />
+  <!-- Medical shield/cross nexus -->
+  <path d="M21 12.5C21 11.67 21.67 11 22.5 11H25.5C26.33 11 27 11.67 27 12.5V21H35.5C36.33 21 37 21.67 37 22.5V25.5C37 26.33 36.33 27 35.5 27H27V35.5C27 36.33 26.33 37 25.5 37H22.5C21.67 37 21 36.33 21 35.5V27H12.5C11.67 27 11 26.33 11 25.5V22.5C11 21.67 11.67 21 12.5 21H21V12.5Z" fill="rgba(255,255,255,0.16)" />
+  <!-- Connected pulse line -->
+  <path d="M12.5 24H18.2L21.1 17.5L25.4 30.5L28.8 22.2L30.8 24H35.5" stroke="url(#afnPulse)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Nexus nodes -->
+  <circle cx="12.5" cy="24" r="2.1" fill="#ffffff" />
+  <circle cx="35.5" cy="24" r="2.1" fill="#99f6e4" />
+</svg>
