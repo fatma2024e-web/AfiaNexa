@@ -123,8 +123,8 @@ Refer to the project documentation and configuration before starting the service
 - [x] AI knowledge assistant
 - [x] Operational AI queries
 - [x] AfiaNexa visual identity
-- [ ] Public demo deployment
-- [ ] Further performance optimization
+- [x] Public demo deployment
+- [x] Further performance optimization
 - [ ] Expanded testing and documentation
 
 ## Author
