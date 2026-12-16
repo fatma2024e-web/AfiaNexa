@@ -1,0 +1,77 @@
+@page "{id:guid}"
+@model MediLink.Pages.Patients.QrCardModel
+@{
+    ViewData["Title"] = T.Pick($"بطاقة QR للطوارئ · {Model.Patient.PatientIdentifier}", $"Emergency QR Card · {Model.Patient.PatientIdentifier}");
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 no-print">
+    <a asp-page="/Patients/Details" asp-route-id="@Model.Patient.Id" class="btn btn-outline-secondary btn-sm">&larr; @T.Pick("العودة للملف", "Back to Profile")</a>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-page-handler="DownloadPng" asp-route-id="@Model.Patient.Id" class="btn btn-outline-primary btn-sm">@T.Pick("تنزيل PNG", "Download PNG")</a>
+        <a asp-page-handler="DownloadSvg" asp-route-id="@Model.Patient.Id" class="btn btn-outline-primary btn-sm">@T.Pick("تنزيل SVG", "Download SVG")</a>
+        <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">@T.Pick("طباعة البطاقة", "Print Card")</button>
+        <form method="post" asp-page-handler="RegenerateQr" asp-route-id="@Model.Patient.Id" class="d-inline" data-loading-form>
+            <button type="submit" class="btn btn-outline-primary btn-sm"
+                    data-confirm="@T.Pick("هل تريد إبطال رمز QR الحالي وإصدار رمز جديد؟ لن يعمل الرمز القديم بعد ذلك.", "Revoke current QR token and issue a replacement? The old QR will immediately stop working.")">
+                @T.Pick("إبطال وإصدار رمز QR جديد", "Revoke & Replace QR Token")
+            </button>
+        </form>
+        @if (!Model.Patient.IsEmergencyTokenRevoked)
+        {
+            <form method="post" asp-page-handler="RevokeQr" asp-route-id="@Model.Patient.Id" class="d-inline" data-loading-form>
+                <button type="submit" class="btn btn-outline-danger btn-sm"
+                        data-confirm="@T.Pick("هل تريد إبطال رمز QR فوراً بدون إصدار بديل الآن؟", "Revoke this QR code immediately without issuing a replacement now?")">
+                    @T.Pick("إبطال الرمز فوراً", "Revoke QR")
+                </button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="ml-card p-4 mx-auto" style="max-width: 540px;">
+    <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
+        <div>
+            <span class="badge bg-primary">@T.Pick("ميدي لينك", "MediLink")</span>
+            <h2 class="h5 fw-bold mb-0 mt-1">@T.Pick("بطاقة البحث الطارئ عبر QR", "Emergency Medical Lookup Card")</h2>
+            <div class="small text-muted">@T.Pick("بيانات نموذج تجريبي افتراضي", "Synthetic Prototype Card")</div>
+        </div>
+        <div class="text-end small">
+            <div class="fw-bold ltr-inline">@Model.Patient.Hospital?.Code</div>
+            <div class="text-muted">@Model.Patient.Hospital?.Name</div>
+        </div>
+    </div>
+
+    <div class="text-center my-3">
+        <img src="@Model.QrDataUri" alt="QR Code @Model.Patient.PatientIdentifier" class="img-fluid border rounded p-2 bg-white" style="max-width: 240px;" />
+    </div>
+
+    <div class="bg-light rounded p-3 small mb-3">
+        <div><strong>@T.Pick("معرّف المريض:", "Patient ID:")</strong> <span class="ltr-inline">@Model.Patient.PatientIdentifier</span></div>
+        <div><strong>@T.Pick("اسم المريض:", "Patient Name:")</strong> @Model.Patient.FullName</div>
+        <div>
+            <strong>@T.Pick("حالة رمز QR:", "QR Status:")</strong>
+            @if (Model.Patient.IsEmergencyTokenRevoked)
+            {
+                <span class="badge bg-danger">@T.Pick("مبطل", "Revoked")</span>
+            }
+            else if (Model.Patient.EmergencyTokenExpiresAtUtc.HasValue && Model.Patient.EmergencyTokenExpiresAtUtc.Value < DateTime.UtcNow)
+            {
+                <span class="badge bg-warning text-dark">@T.Pick("منتهي الصلاحية", "Expired")</span>
+            }
+            else
+            {
+                <span class="badge bg-success">@T.Pick("نشط", "Active")</span>
+            }
+            @if (Model.Patient.EmergencyTokenExpiresAtUtc.HasValue)
+            {
+                <span class="text-muted ms-1">(@T.Pick("ينتهي:", "Expires:") <span class="ltr-inline">@Model.Patient.EmergencyTokenExpiresAtUtc.Value.ToString("yyyy-MM-dd")</span>)</span>
+            }
+        </div>
+        <div><strong>@T.Pick("رابط التحقق المبهم:", "Opaque Lookup URL:")</strong> <span class="text-break font-monospace ltr-inline">@Model.LookupUrl</span></div>
+    </div>
+
+    <div class="alert alert-secondary small mb-0">
+        <strong>@T.Pick("تنبيه أمني:", "Security Notice:")</strong>
+        @T.Pick("يحتوي رمز QR هذا على رمز تحقق مبهم وعشوائي فقط، ولا يضم أي بيانات طبية أو رمزاً تعريفياً. يتطلب مسحه تسجيل دخول الطاقم وصلاحية الخادم.", "This QR code contains only an opaque, non-guessable lookup token and no medical data or identity numbers. Scanning requires staff sign-in and server authorization.")
+    </div>
+</div>

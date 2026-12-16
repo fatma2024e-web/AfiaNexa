@@ -1,0 +1,303 @@
+@page "{id:guid}"
+@model MediLink.Pages.Patients.MedicalRecordModel
+@{
+    ViewData["Title"] = T.Pick($"السجل الطبي · {Model.Patient.PatientIdentifier}", $"Medical Record · {Model.Patient.PatientIdentifier}");
+    var record = Model.Patient.MedicalRecord;
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2">
+        <a asp-page="/Patients/Details" asp-route-id="@Model.Patient.Id" class="btn btn-outline-secondary btn-sm">&larr; @T.Pick("العودة للملف", "Back to Profile")</a>
+        <span class="badge bg-primary ltr-inline">@Model.Patient.PatientIdentifier</span>
+        <span class="fw-bold">@Model.Patient.FullName</span>
+    </div>
+</div>
+
+<!-- AI-Assisted Data Entry (Prototype Tool) -->
+<div class="ml-ai-box mb-4">
+    <div class="d-flex align-items-center gap-2 mb-2">
+        <span class="badge bg-info text-dark">@T.Pick("ذكاء اصطناعي مساعد", "Assistive AI")</span>
+        <h2 class="h6 fw-bold mb-0">@T.Pick("مساعد الإدخال السريري (تحويل الملاحظات إلى حقول مهيكلة)", "AI-Assisted Data Entry (Free-Text Note Parser)")</h2>
+    </div>
+    <div class="ml-ai-disclaimer mb-3">@AssistiveAiService.GetDisclaimer(T.IsArabic)</div>
+
+    <form method="post" asp-page-handler="ParseNotes" asp-route-id="@Model.Patient.Id" data-loading-form>
+        <div class="mb-2">
+            <label asp-for="FreeTextNotes" class="form-label small fw-semibold">@T.Pick("أدخل أو الصق ملاحظات الطبيب/الممرض النصية", "Enter or paste clinician free-text notes")</label>
+            <textarea asp-for="FreeTextNotes" id="FreeTextNotes" class="form-control" rows="3" placeholder="@T.Pick("مثال: حساسية شديدة من البنسلين، يعاني من السكري النوع الثاني وارتفاع ضغط الدم، يتناول Metformin 500mg مرتين يومياً. عملية استئصال الزائدة عام 2018.", "Example: Severe Penicillin allergy causing hives. Type 2 Diabetes. Takes Metformin 500mg twice daily. Appendectomy in 2018.")"></textarea>
+            <div class="d-flex flex-wrap gap-1 mt-1">
+                <button type="button" class="btn btn-outline-secondary ml-quick-chip" data-insert-target="FreeTextNotes" data-insert-text="حساسية شديدة من البنسلين تسبب طفحاً جلدياً. يعاني من السكري النوع الثاني وضغط الدم. يتناول Metformin 500mg مرتين يومياً و Lisinopril 10mg يومياً. استئصال الزائدة 2018.">@T.Pick("نموذج نص سريري جاهز", "Insert Sample Note")</button>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-sm btn-primary">@T.Pick("تحليل النص إلى مقترحات للمراجعة", "Parse Note into Suggestions")</button>
+    </form>
+
+    @if (Model.ParseResult is not null)
+    {
+        <div class="bg-white border rounded p-3 mt-3">
+            <h3 class="h6 fw-bold mb-2">@T.Pick("مراجعة وتأكيد المقترحات (لن يُحفظ شيء قبل موافقتك)", "Review & Confirm Suggested Fields")</h3>
+            @if (Model.ParseResult.Warnings.Count > 0)
+            {
+                <div class="alert alert-warning small py-2">
+                    <strong>@T.Pick("تنبيهات التحقق:", "Verification Warnings:")</strong>
+                    <ul class="mb-0 mt-1">
+                        @foreach (var w in Model.ParseResult.Warnings)
+                        {
+                            <li>@w</li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            <form method="post" asp-page-handler="ApproveAiSuggestions" asp-route-id="@Model.Patient.Id" data-loading-form>
+                <input type="hidden" asp-for="AiSubmissionNonce" />
+                @if (Model.AiAllergies.Count > 0)
+                {
+                    <div class="fw-semibold small text-primary mb-1">@T.Pick("حساسيات مقترحة", "Suggested Allergies")</div>
+                    @for (var i = 0; i < Model.AiAllergies.Count; i++)
+                    {
+                        <div class="row g-2 align-items-center mb-2 small">
+                            <div class="col-auto"><input type="checkbox" asp-for="AiAllergies[i].Selected" class="form-check-input" /></div>
+                            <div class="col-md-3"><input asp-for="AiAllergies[i].Allergen" class="form-control form-control-sm ltr-inline" /></div>
+                            <div class="col-md-4"><input asp-for="AiAllergies[i].Reaction" class="form-control form-control-sm" /></div>
+                            <div class="col-md-3">
+                                <select asp-for="AiAllergies[i].Severity" class="form-select form-select-sm">
+                                    @foreach (var sev in Enum.GetValues<AllergySeverity>())
+                                    {
+                                        <option value="@sev">@T.SeverityLabel(sev)</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    }
+                }
+
+                @if (Model.AiConditions.Count > 0)
+                {
+                    <div class="fw-semibold small text-primary mt-2 mb-1">@T.Pick("أمراض مزمنة مقترحة", "Suggested Chronic Conditions")</div>
+                    @for (var i = 0; i < Model.AiConditions.Count; i++)
+                    {
+                        <div class="row g-2 align-items-center mb-2 small">
+                            <div class="col-auto"><input type="checkbox" asp-for="AiConditions[i].Selected" class="form-check-input" /></div>
+                            <div class="col-md-4"><input asp-for="AiConditions[i].ConditionName" class="form-control form-control-sm ltr-inline" /></div>
+                            <div class="col-md-3">
+                                <select asp-for="AiConditions[i].Status" class="form-select form-select-sm">
+                                    @foreach (var st in Enum.GetValues<ConditionStatus>())
+                                    {
+                                        <option value="@st">@T.ConditionStatusLabel(st)</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-4"><input asp-for="AiConditions[i].Notes" class="form-control form-control-sm" /></div>
+                        </div>
+                    }
+                }
+
+                @if (Model.AiMedications.Count > 0)
+                {
+                    <div class="fw-semibold small text-primary mt-2 mb-1">@T.Pick("أدوية مقترحة", "Suggested Medications")</div>
+                    @for (var i = 0; i < Model.AiMedications.Count; i++)
+                    {
+                        <div class="row g-2 align-items-center mb-2 small">
+                            <div class="col-auto"><input type="checkbox" asp-for="AiMedications[i].Selected" class="form-check-input" /></div>
+                            <div class="col-md-4"><input asp-for="AiMedications[i].MedicationName" class="form-control form-control-sm ltr-inline" /></div>
+                            <div class="col-md-3"><input asp-for="AiMedications[i].Dosage" class="form-control form-control-sm ltr-inline" /></div>
+                            <div class="col-md-4"><input asp-for="AiMedications[i].Frequency" class="form-control form-control-sm" /></div>
+                        </div>
+                    }
+                }
+
+                @if (Model.AiSurgeries.Count > 0)
+                {
+                    <div class="fw-semibold small text-primary mt-2 mb-1">@T.Pick("عمليات جراحية مقترحة", "Suggested Surgeries")</div>
+                    @for (var i = 0; i < Model.AiSurgeries.Count; i++)
+                    {
+                        <div class="row g-2 align-items-center mb-2 small">
+                            <div class="col-auto"><input type="checkbox" asp-for="AiSurgeries[i].Selected" class="form-check-input" /></div>
+                            <div class="col-md-4"><input asp-for="AiSurgeries[i].ProcedureName" class="form-control form-control-sm ltr-inline" /></div>
+                            <div class="col-md-2"><input asp-for="AiSurgeries[i].SurgeryYear" class="form-control form-control-sm" placeholder="@T.Pick("السنة", "Year")" /></div>
+                            <div class="col-md-5"><input asp-for="AiSurgeries[i].Notes" class="form-control form-control-sm" /></div>
+                        </div>
+                    }
+                }
+
+                @if (Model.AiAllergies.Count + Model.AiConditions.Count + Model.AiMedications.Count + Model.AiSurgeries.Count > 0)
+                {
+                    <div class="mt-3">
+                        <button type="submit" class="btn btn-success btn-sm"
+                                data-confirm="@T.Pick("هل راجع الطبيب/الممرض المقترحات وأكد صحتها قبل الحفظ في السجل؟", "Confirm that a clinician verified these extracted items before saving?")">
+                            @T.Pick("اعتماد وحفظ العناصر المحددة في السجل", "Approve & Save Selected to Record")
+                        </button>
+                    </div>
+                }
+            </form>
+        </div>
+    }
+</div>
+
+<!-- General Medical Notes & Blood Type -->
+<div class="ml-card p-3 mb-4">
+    <h2 class="h6 fw-bold text-primary mb-3">@T.Pick("فصيلة الدم والملاحظات العامة", "General Clinical Summary Fields")</h2>
+    <form method="post" asp-page-handler="UpdateHeader" asp-route-id="@Model.Patient.Id" class="row g-3" data-loading-form>
+        <div class="col-md-3">
+            <label asp-for="BloodType" class="form-label small fw-semibold">@T.Pick("فصيلة الدم", "Blood Type")</label>
+            <select asp-for="BloodType" class="form-select ltr-inline">
+                <option value="">@T.Pick("غير مسجل", "Not recorded")</option>
+                <option>O+</option><option>O-</option>
+                <option>A+</option><option>A-</option>
+                <option>B+</option><option>B-</option>
+                <option>AB+</option><option>AB-</option>
+            </select>
+        </div>
+        <div class="col-md-9">
+            <label asp-for="GeneralNotes" class="form-label small fw-semibold">@T.Pick("ملاحظات طبية ذات صلة", "Relevant Medical Notes")</label>
+            <textarea asp-for="GeneralNotes" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary btn-sm">@T.Pick("حفظ الملاحظات العامة", "Save General Notes")</button>
+        </div>
+    </form>
+</div>
+
+<datalist id="medFrequencyList">
+    <option value="Once daily" />
+    <option value="Twice daily" />
+    <option value="Three times daily" />
+    <option value="Every 8 hours" />
+    <option value="As needed (PRN)" />
+    <option value="أخرى" />
+</datalist>
+<datalist id="medRouteList">
+    <option value="Oral" />
+    <option value="IV" />
+    <option value="IM" />
+    <option value="Inhaled" />
+    <option value="Subcutaneous" />
+    <option value="Topical" />
+    <option value="أخرى" />
+</datalist>
+
+<div class="row g-3">
+    <!-- Allergies -->
+    <div class="col-lg-6">
+        <div class="ml-card p-3 h-100">
+            <h2 class="h6 fw-bold mb-3">@T.Pick("الحساسيات", "Allergies")</h2>
+            <form method="post" asp-page-handler="AddAllergy" asp-route-id="@Model.Patient.Id" class="row g-2 mb-3">
+                <div class="col-sm-4"><input asp-for="NewAllergy.Allergen" class="form-control form-control-sm ltr-inline" placeholder="@T.Pick("المسبب (بالإنجليزية) *", "Allergen *")" required /></div>
+                <div class="col-sm-4"><input asp-for="NewAllergy.Reaction" class="form-control form-control-sm" placeholder="@T.Pick("التفاعل", "Reaction")" /></div>
+                <div class="col-sm-4">
+                    <select asp-for="NewAllergy.Severity" class="form-select form-select-sm">
+                        @foreach (var sev in Enum.GetValues<AllergySeverity>())
+                        {
+                            <option value="@sev">@T.SeverityLabel(sev)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12"><button type="submit" class="btn btn-outline-primary btn-sm">+ @T.Pick("إضافة حساسية", "Add Allergy")</button></div>
+            </form>
+            <ul class="list-group list-group-flush small">
+                @foreach (var item in record?.Allergies ?? [])
+                {
+                    <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong class="ltr-inline">@item.Allergen</strong> <span class="badge badge-severity-@item.Severity">@T.SeverityLabel(item.Severity)</span>
+                            <div class="text-muted">@(item.Reaction ?? T.Pick("التفاعل غير مسجل", "Reaction not recorded"))</div>
+                        </div>
+                        <form method="post" asp-page-handler="DeleteAllergy" asp-route-id="@Model.Patient.Id" asp-route-itemId="@item.Id">
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0" data-confirm="@T.Pick("حذف هذا العنصر؟", "Remove this allergy entry?")">@T.Pick("حذف", "Remove")</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+
+    <!-- Chronic Conditions -->
+    <div class="col-lg-6">
+        <div class="ml-card p-3 h-100">
+            <h2 class="h6 fw-bold mb-3">@T.Pick("الأمراض المزمنة", "Chronic Conditions")</h2>
+            <form method="post" asp-page-handler="AddCondition" asp-route-id="@Model.Patient.Id" class="row g-2 mb-3">
+                <div class="col-sm-5"><input asp-for="NewCondition.ConditionName" class="form-control form-control-sm ltr-inline" placeholder="@T.Pick("اسم الحالة (بالإنجليزية) *", "Condition *")" required /></div>
+                <div class="col-sm-3">
+                    <select asp-for="NewCondition.Status" class="form-select form-select-sm">
+                        @foreach (var st in Enum.GetValues<ConditionStatus>())
+                        {
+                            <option value="@st">@T.ConditionStatusLabel(st)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-sm-4"><input asp-for="NewCondition.Notes" class="form-control form-control-sm" placeholder="@T.Pick("ملاحظات", "Notes")" /></div>
+                <div class="col-12"><button type="submit" class="btn btn-outline-primary btn-sm">+ @T.Pick("إضافة مرض مزمن", "Add Condition")</button></div>
+            </form>
+            <ul class="list-group list-group-flush small">
+                @foreach (var item in record?.Conditions ?? [])
+                {
+                    <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong class="ltr-inline">@item.ConditionName</strong> <span class="badge bg-light text-dark border">@T.ConditionStatusLabel(item.Status)</span>
+                            <div class="text-muted">@item.Notes</div>
+                        </div>
+                        <form method="post" asp-page-handler="DeleteCondition" asp-route-id="@Model.Patient.Id" asp-route-itemId="@item.Id">
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0" data-confirm="@T.Pick("حذف هذا المرض المزمن؟", "Remove this condition?")">@T.Pick("حذف", "Remove")</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+
+    <!-- Current Medications -->
+    <div class="col-lg-6">
+        <div class="ml-card p-3 h-100">
+            <h2 class="h6 fw-bold mb-3">@T.Pick("الأدوية الحالية", "Current Medications")</h2>
+            <form method="post" asp-page-handler="AddMedication" asp-route-id="@Model.Patient.Id" class="row g-2 mb-3">
+                <div class="col-sm-4"><input asp-for="NewMedication.MedicationName" class="form-control form-control-sm ltr-inline" placeholder="@T.Pick("اسم الدواء (بالإنجليزية) *", "Medication *")" required /></div>
+                <div class="col-sm-3"><input asp-for="NewMedication.Dosage" class="form-control form-control-sm ltr-inline" placeholder="@T.Pick("الجرعة", "Dosage")" /></div>
+                <div class="col-sm-3"><input asp-for="NewMedication.Frequency" class="form-control form-control-sm" list="medFrequencyList" placeholder="@T.Pick("التكرار", "Frequency")" /></div>
+                <div class="col-sm-2"><input asp-for="NewMedication.Route" class="form-control form-control-sm" list="medRouteList" placeholder="@T.Pick("الطريقة", "Route")" /></div>
+                <div class="col-12"><button type="submit" class="btn btn-outline-primary btn-sm">+ @T.Pick("إضافة دواء", "Add Medication")</button></div>
+            </form>
+            <ul class="list-group list-group-flush small">
+                @foreach (var item in record?.Medications ?? [])
+                {
+                    <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong class="ltr-inline">@item.MedicationName</strong>
+                            <div class="text-muted ltr-inline">@(item.Dosage ?? "Dosage N/A") &middot; @(item.Frequency ?? "Frequency N/A") @item.Route</div>
+                        </div>
+                        <form method="post" asp-page-handler="DeleteMedication" asp-route-id="@Model.Patient.Id" asp-route-itemId="@item.Id">
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0" data-confirm="@T.Pick("حذف هذا الدواء؟", "Remove this medication?")">@T.Pick("حذف", "Remove")</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+
+    <!-- Previous Surgeries -->
+    <div class="col-lg-6">
+        <div class="ml-card p-3 h-100">
+            <h2 class="h6 fw-bold mb-3">@T.Pick("العمليات الجراحية السابقة", "Previous Surgeries")</h2>
+            <form method="post" asp-page-handler="AddSurgery" asp-route-id="@Model.Patient.Id" class="row g-2 mb-3">
+                <div class="col-sm-5"><input asp-for="NewSurgery.ProcedureName" class="form-control form-control-sm ltr-inline" placeholder="@T.Pick("اسم العملية (بالإنجليزية) *", "Procedure *")" required /></div>
+                <div class="col-sm-3"><input asp-for="NewSurgery.SurgeryYear" class="form-control form-control-sm" type="number" placeholder="@T.Pick("السنة", "Year")" /></div>
+                <div class="col-sm-4"><input asp-for="NewSurgery.FacilityName" class="form-control form-control-sm" placeholder="@T.Pick("المستشفى", "Facility")" /></div>
+                <div class="col-12"><button type="submit" class="btn btn-outline-primary btn-sm">+ @T.Pick("إضافة عملية", "Add Surgery")</button></div>
+            </form>
+            <ul class="list-group list-group-flush small">
+                @foreach (var item in record?.Surgeries ?? [])
+                {
+                    <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong class="ltr-inline">@item.ProcedureName</strong> @(item.SurgeryYear.HasValue ? $"({item.SurgeryYear})" : "")
+                            <div class="text-muted">@item.FacilityName @item.Notes</div>
+                        </div>
+                        <form method="post" asp-page-handler="DeleteSurgery" asp-route-id="@Model.Patient.Id" asp-route-itemId="@item.Id">
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0" data-confirm="@T.Pick("حذف هذه الجراحة؟", "Remove this surgery?")">@T.Pick("حذف", "Remove")</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>

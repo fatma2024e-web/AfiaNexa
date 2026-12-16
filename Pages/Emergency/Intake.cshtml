@@ -1,0 +1,179 @@
+@page
+@model MediLink.Pages.Emergency.IntakeModel
+@{
+    ViewData["Title"] = T.Pick("استقبال الطوارئ والبحث في المستشفى الشريك", "Emergency Intake & Partner Lookup");
+}
+
+<div class="alert alert-info small d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <span>
+        <strong>@T.Pick("المستشفى الحالي:", "Active Facility:")</strong>
+        @Model.Staff.Hospital.Name (<span class="ltr-inline">@Model.Staff.Hospital.Code</span>) &middot;
+        @T.Pick("محاكاة أكاديمية بين المستشفيين الافتراضيين فقط (دون ربط بسجل قومي أو شبكة خارجية).", "Academic simulation across the two virtual hospitals only (no national registry or external network).")
+    </span>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-page="/Emergency/TemporaryCase" class="btn btn-sm btn-outline-dark">
+            @T.Pick("حالات الطوارئ المؤقتة", "Temporary Cases") (@Model.OpenTemporaryCasesCount @T.Pick("مفتوحة", "Open"))
+        </a>
+        @if (Model.Staff.IsDoctor)
+        {
+            <a asp-page="/Emergency/BreakGlass" class="btn btn-sm btn-outline-danger fw-semibold">
+                @T.Pick("وصول استثنائي (Break-Glass)", "Break-Glass Access")
+            </a>
+        }
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Action 1: المريض معه QR -->
+    <div class="col-lg-5">
+        <div class="ml-intake-choice qr-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge bg-primary fs-6">@T.Pick("المسار ١", "Path 1")</span>
+                    <span class="small text-muted">@T.Pick("مطلوب تسجيل دخول الطاقم", "Staff Auth Required")</span>
+                </div>
+                <h2 class="h4 fw-bold text-primary mb-2">@T.Pick("المريض معه QR", "Patient Has QR")</h2>
+                <p class="small text-muted mb-3">
+                    @T.Pick("اختاري صورة QR محفوظة على جهازك لقراءتها، أو الصقي رابط البحث الطارئ في الحقل. تتم قراءة الصورة داخل المتصفح ولا تُرفع إلى الخادم.", "Choose a saved QR image to read it, or paste the emergency lookup link below. The image is decoded in your browser and is not uploaded to the server.")
+                </p>
+
+                <div class="mb-3">
+                    <label for="qrImageFile" class="form-label small fw-semibold">@T.Pick("رفع صورة QR من الجهاز", "Choose QR image from device")</label>
+                    <input id="qrImageFile" type="file" accept="image/*" class="form-control form-control-sm" />
+                    <div id="qrImageStatus" class="form-text" aria-live="polite"></div>
+                </div>
+
+                <form method="post" asp-page-handler="QrLookup" id="qrLookupForm" data-loading-form>
+                    <div class="mb-3">
+                        <label asp-for="QrInput" class="form-label small fw-semibold">@T.Pick("رابط أو رمز QR المبهم (لصق أو مسح يدوي)", "Opaque QR Lookup URL or Token")</label>
+                        <input asp-for="QrInput" id="QrInput" class="form-control ltr-inline text-start" dir="ltr" placeholder="/Emergency/Lookup?token=... or token" />
+                        <span asp-validation-for="QrInput" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                        @T.Pick("فتح ملخص الطوارئ عبر QR", "Open QR Emergency Summary")
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action 2: المريض بدون QR -->
+    <div class="col-lg-7">
+        <div class="ml-intake-choice noqr-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge bg-warning text-dark fs-6">@T.Pick("المسار ٢", "Path 2")</span>
+                <span class="small text-muted">@T.Pick("بحث مطابق تماماً فقط", "Exact Match Only")</span>
+            </div>
+            <h2 class="h4 fw-bold text-warning-emphasis mb-2">@T.Pick("المريض بدون QR — بحث في المستشفى الشريك", "Patient Without QR — Search Partner Hospital")</h2>
+            <p class="small text-muted mb-3">
+                @T.Pick("يبحث بالرمز التعريفي التجريبي المطابق تماماً في قاعدة بيانات المستشفيين التجريبية (مثل", "Searches by exact synthetic demo identifier in the two-hospital demo database (e.g.")
+                <code class="ltr-inline">SJ-1001</code> @T.Pick("أو", "or") <code class="ltr-inline">HV-2005</code>@T.Pick("). يُرفض الرقم القومي الحقيقي المكون من 14 رقماً.", "). Real 14-digit IDs are rejected.")
+            </p>
+
+            <form method="post" asp-page-handler="SearchPartner" data-loading-form>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-5">
+                        <label asp-for="PartnerSearch.SyntheticIdentityNumber" class="form-label small fw-semibold">
+                            @T.Pick("رمز تعريفي تجريبي (ليس رقماً قومياً)", "Synthetic Demo ID (Not National ID)")
+                        </label>
+                        <input asp-for="PartnerSearch.SyntheticIdentityNumber" class="form-control ltr-inline text-start" dir="ltr" placeholder="HV-2005" />
+                        <span asp-validation-for="PartnerSearch.SyntheticIdentityNumber" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-7">
+                        <label asp-for="PartnerSearch.ReasonCategory" class="form-label small fw-semibold">
+                            @T.Pick("سبب الرعاية النشطة (مطلوب)", "Active-Care Reason (Required)")
+                        </label>
+                        <select asp-for="PartnerSearch.ReasonCategory" class="form-select">
+                            @foreach (var item in MediLink.Pages.Emergency.IntakeModel.StandardReasons)
+                            {
+                                <option value="@item.Value">@(T.IsArabic ? item.Ar : item.En)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="PartnerSearch.ReasonCategory" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="PartnerSearch.BriefNote" class="form-label small fw-semibold">
+                            @T.Pick("ملاحظة مختصرة اختيارية (مطلوبة عند اختيار أخرى)", "Optional Brief Note (Required if Other)")
+                        </label>
+                        <input asp-for="PartnerSearch.BriefNote" class="form-control" placeholder="@T.Pick("مثال: المريض وصل قسم الطوارئ دون بطاقة QR", "e.g. Patient arrived in ER without QR card")" />
+                        <span asp-validation-for="PartnerSearch.BriefNote" class="text-danger small"></span>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-warning fw-semibold w-100">
+                    @T.Pick("بحث مطابق في المستشفى الشريك", "Search Partner Hospital (Exact Match)")
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@if (Model.MatchedVerification is not null)
+{
+    var m = Model.MatchedVerification;
+    <div class="ml-card p-4 border-primary border-2 mb-4">
+        <div class="badge bg-primary mb-2">@T.Pick("الخطوة ٢ · تأكيد الهوية مطلوب", "Step 2 · Identity Confirmation Required")</div>
+        <h2 class="h5 fw-bold mb-2">@T.Pick("تم العثور على تطابق تام — أكد هوية المريض أولاً", "Exact Match Found — Confirm Patient Identity")</h2>
+        <p class="small text-muted mb-3">
+            @T.Pick("تظهر هنا بيانات التحقق الدنيا فقط. تظل الحساسية والأمراض والأدوية مخفية تماماً حتى يؤكد الطبيب أو الممرض الهوية.", "Only minimum verification details are shown. Clinical information stays hidden until identity is confirmed.")
+        </p>
+
+        <div class="bg-light rounded p-3 mb-3 small">
+            <div class="row g-2">
+                <div class="col-md-4"><span class="text-muted">@T.Pick("معرّف المريض:", "Patient ID:")</span> <strong class="ltr-inline">@m.PatientIdentifier</strong></div>
+                <div class="col-md-4"><span class="text-muted">@T.Pick("الاسم:", "Name:")</span> <strong>@m.FullName</strong></div>
+                <div class="col-md-4"><span class="text-muted">@T.Pick("تاريخ الميلاد:", "DOB:")</span> <strong class="ltr-inline">@m.DateOfBirth.ToString("yyyy-MM-dd")</strong></div>
+                <div class="col-md-4"><span class="text-muted">@T.Pick("النوع:", "Gender:")</span> @T.GenderLabel(m.Gender)</div>
+                <div class="col-md-4"><span class="text-muted">@T.Pick("الرمز التعريفي التجريبي (مقنّع):", "Synthetic ID (Masked):")</span> <code class="ltr-inline">@m.MaskedSyntheticId</code></div>
+                <div class="col-md-4">
+                    <span class="text-muted">@T.Pick("المستشفى المصدر:", "Source Hospital:")</span>
+                    <strong>@m.SourceHospitalName</strong>
+                    @if (m.IsPartnerHospital)
+                    {
+                        <span class="badge bg-info text-dark ms-1">@T.Pick("مستشفى شريك", "Partner Hospital")</span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <form method="post" asp-page-handler="ConfirmMatch" data-loading-form>
+            <input type="hidden" asp-for="ConfirmInput.PatientId" />
+            <input type="hidden" asp-for="ConfirmInput.ActiveCareContext" />
+
+            <div class="form-check mb-3">
+                <input asp-for="ConfirmInput.IdentityConfirmed" class="form-check-input" />
+                <label asp-for="ConfirmInput.IdentityConfirmed" class="form-check-label fw-semibold small">
+                    @T.Pick("أؤكد مطابقة هوية المريض لهذه البيانات الدنيا ضمن سياق الرعاية الطارئة النشطة.", "I confirm the patient's identity matches these minimum verification details.")
+                </label>
+                <span asp-validation-for="ConfirmInput.IdentityConfirmed" class="text-danger small d-block"></span>
+            </div>
+
+            <div class="d-flex gap-2 flex-wrap">
+                <button type="submit" class="btn btn-success btn-sm fw-semibold">
+                    @T.Pick("تأكيد الهوية وعرض ملخص الطوارئ المحدود", "Confirm Identity & View Limited Summary")
+                </button>
+                <a asp-page="/Emergency/TemporaryCase" asp-route-context="@Model.ConfirmInput.ActiveCareContext" class="btn btn-outline-warning btn-sm">
+                    @T.Pick("الهوية غير مؤكدة ← فتح حالة طوارئ مؤقتة", "Identity Uncertain → Open Temporary Case")
+                </a>
+            </div>
+        </form>
+    </div>
+}
+
+@if (Model.NoMatchFound)
+{
+    <div class="ml-card p-4 border-warning border-2">
+        <div class="badge bg-warning text-dark mb-2">@T.Pick("لا يوجد تطابق تام", "No Exact Match Found")</div>
+        <h2 class="h5 fw-bold mb-2">@T.Pick("لم يتم العثور على مريض مطابق في المستشفيين الافتراضيين", "No Matching Synthetic Patient Found")</h2>
+        <p class="small text-muted mb-3">
+            @T.Pick("تم تسجيل محاولة البحث في سجل المراجعة. يمكنك فتح حالة طوارئ مؤقتة (الهوية غير مؤكدة) دون إنشاء حساب بوابة مريض أو دمج تلقائي، أو تسجيل مريض جديد بعد التحقق من عدم وجود سجل مطابق.", "This search has been recorded in the audit log. Open a Temporary Emergency Case (Unverified) without creating a portal account or auto-merging, or register a new synthetic patient once verified.")
+        </p>
+        <div class="d-flex gap-2 flex-wrap">
+            <a asp-page="/Emergency/TemporaryCase" asp-route-context="@Model.PartnerSearch.ReasonCategory" class="btn btn-warning btn-sm fw-semibold">
+                @T.Pick("إنشاء حالة طوارئ مؤقتة (الهوية غير مؤكدة)", "Create Temporary Emergency Case (Unverified)")
+            </a>
+            <a asp-page="/Patients/Create" class="btn btn-outline-primary btn-sm">
+                @T.Pick("تسجيل مريض تجريبي جديد (بعد التحقق)", "Register New Synthetic Patient (Verified No Match)")
+            </a>
+        </div>
+    </div>
+}

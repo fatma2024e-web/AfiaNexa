@@ -1,0 +1,96 @@
+@page
+@model MediLink.Pages.Patients.IndexModel
+@{
+    ViewData["Title"] = T.Pick("المرضى", "Patients");
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <p class="text-muted mb-0 small">
+        @T.Pick("يعرض المرضى التجريبيين المسجلين في:", "Showing synthetic patients registered at:")
+        <strong>@Model.Staff?.Hospital.Name</strong> (<span class="ltr-inline">@Model.Staff?.Hospital.Code</span>).
+    </p>
+    <a asp-page="/Patients/Create" class="btn btn-primary">+ @T.Pick("تسجيل مريض جديد", "Register Patient")</a>
+</div>
+
+<div class="ml-card p-3 mb-3">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-8 col-lg-6">
+            <label asp-for="Query" class="form-label small fw-semibold mb-1">@T.Pick("بحث باسم المريض أو المعرّف الداخلي", "Search by Patient Name or Internal ID")</label>
+            <input asp-for="Query" class="form-control" placeholder="@T.Pick("مثال: ML-1001 أو أحمد حسن", "e.g. ML-1001 or Ahmed")" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-primary">@T.Pick("بحث", "Search")</button>
+            @if (!string.IsNullOrWhiteSpace(Model.Query))
+            {
+                <a asp-page="/Patients/Index" class="btn btn-outline-secondary">@T.Pick("مسح", "Clear")</a>
+            }
+        </div>
+    </form>
+</div>
+
+@if (Model.Patients.Count == 0)
+{
+    <div class="ml-card p-5 text-center">
+        <h2 class="h5 fw-semibold">@T.Pick("لا توجد نتائج مطابقة", "No matching patients found")</h2>
+        <p class="text-muted small mb-3">
+            @(string.IsNullOrWhiteSpace(Model.Query)
+                ? T.Pick("لا يوجد مرضى تجريبيون مسجلون في هذا المستشفى حالياً.", "There are currently no synthetic patients registered at your hospital.")
+                : T.Pick($"لا يوجد مرضى مطابقون لعبارة البحث \"{Model.Query}\".", $"No patients matched \"{Model.Query}\"."))
+        </p>
+        <a asp-page="/Patients/Create" class="btn btn-primary btn-sm">@T.Pick("تسجيل مريض تجريبي", "Register a Synthetic Patient")</a>
+    </div>
+}
+else
+{
+    <div class="ml-card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light small text-muted">
+                    <tr>
+                        <th>@T.Pick("المعرّف", "Identifier")</th>
+                        <th>@T.Pick("اسم المريض", "Patient Name")</th>
+                        <th>@T.Pick("رمز تعريفي تجريبي (مقنّع)", "Synthetic ID (Masked)")</th>
+                        <th>@T.Pick("الميلاد / النوع", "DOB / Gender")</th>
+                        <th>@T.Pick("الحساسيات", "Allergies")</th>
+                        <th>@T.Pick("التحويلات", "Referrals")</th>
+                        <th class="text-end">@T.Pick("إجراءات", "Actions")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var patient in Model.Patients)
+                    {
+                        var allergyCount = patient.MedicalRecord?.Allergies.Count ?? 0;
+                        <tr>
+                            <td class="fw-semibold text-primary ltr-inline">@patient.PatientIdentifier</td>
+                            <td>
+                                <div class="fw-semibold">@patient.FullName</div>
+                                <div class="small text-muted ltr-inline">@patient.Phone</div>
+                            </td>
+                            <td class="small"><code class="ltr-inline">@IdentityMaskingHelper.Mask(patient.SyntheticIdentityNumber)</code></td>
+                            <td class="small">
+                                <span class="ltr-inline">@patient.DateOfBirth.ToString("yyyy-MM-dd")</span>
+                                <div class="text-muted">@T.GenderLabel(patient.Gender)</div>
+                            </td>
+                            <td>
+                                @if (allergyCount > 0)
+                                {
+                                    <span class="badge bg-warning text-dark">@allergyCount @T.Pick("مسجلة", "recorded")</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-light text-muted border">@T.Pick("لا يوجد", "None")</span>
+                                }
+                            </td>
+                            <td class="small">@patient.Referrals.Count</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-page="/Patients/Details" asp-route-id="@patient.Id" class="btn btn-sm btn-outline-primary">@T.Pick("الملف", "Profile")</a>
+                                <a asp-page="/Patients/MedicalRecord" asp-route-id="@patient.Id" class="btn btn-sm btn-outline-secondary">@T.Pick("السجل الطبي", "Record")</a>
+                                <a asp-page="/Patients/QrCard" asp-route-id="@patient.Id" class="btn btn-sm btn-outline-dark">@T.Pick("بطاقة QR", "QR Card")</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

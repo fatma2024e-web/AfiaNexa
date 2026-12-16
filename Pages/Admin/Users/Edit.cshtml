@@ -1,0 +1,68 @@
+@page "{id}"
+@model MediLink.Pages.Admin.Users.EditModel
+@{
+    ViewData["Title"] = T.Pick($"تعديل حساب موظف · {Model.UserEmail}", $"Edit Staff Account · {Model.UserEmail}");
+}
+
+<div class="mb-3">
+    <a asp-page="/Admin/Users/Index" class="btn btn-outline-secondary btn-sm">&larr; @T.Pick("العودة لإدارة المستخدمين", "Back to User Management")</a>
+</div>
+
+<div class="ml-card p-4" style="max-width: 660px;">
+    <form method="post" data-loading-form>
+        <input type="hidden" asp-for="Input.Id" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold">@T.Pick("البريد الإلكتروني", "Staff Email")</label>
+            <input class="form-control ltr-inline text-start" dir="ltr" value="@Model.UserEmail" disabled />
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Input.FullName" class="form-label fw-semibold">@T.Pick("الاسم الكامل", "Full Name")</label>
+            <input asp-for="Input.FullName" class="form-control" />
+            <span asp-validation-for="Input.FullName" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Input.JobTitle" class="form-label fw-semibold">@T.Pick("المسمى الوظيفي", "Job Title")</label>
+            <input asp-for="Input.JobTitle" class="form-control" />
+            <span asp-validation-for="Input.JobTitle" class="text-danger small"></span>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label asp-for="Input.Role" class="form-label fw-semibold">@T.Pick("الدور الوظيفي", "Role")</label>
+                <select asp-for="Input.Role" class="form-select">
+                    @foreach (var role in AppRoles.StaffRoles)
+                    {
+                        <option value="@role">@T.RoleName(role)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Input.HospitalId" class="form-label fw-semibold">@T.Pick("المستشفى الافتراضي", "Assigned Virtual Hospital")</label>
+                <select asp-for="Input.HospitalId" class="form-select">
+                    @foreach (var h in Model.Hospitals)
+                    {
+                        <option value="@h.Id">@h.Name (@h.Code)</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="form-check mb-4">
+            <input asp-for="Input.IsActive" class="form-check-input" />
+            <label asp-for="Input.IsActive" class="form-check-label fw-semibold">@T.Pick("الحساب نشط", "Account Active")</label>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary" data-confirm="@T.Pick("هل تريد حفظ التغييرات على الحساب والدور؟", "Save changes to this staff account and role?")">@T.Pick("حفظ التغييرات", "Save Changes")</button>
+            <a asp-page="/Admin/Users/Index" class="btn btn-outline-secondary">@T.Pick("إلغاء", "Cancel")</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

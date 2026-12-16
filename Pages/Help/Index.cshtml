@@ -1,0 +1,24 @@
+@page
+@model MediLink.Pages.Help.IndexModel
+@{
+    ViewData["Title"] = T.Pick("المساعد الذكي للمشروع", "AI Help Assistant");
+    ViewData["HelpDrawerMode"] = false;
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-10">
+        <div class="ml-card p-3 p-md-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <div>
+                    <h2 class="h5 fw-bold mb-1">@T.Pick("المساعد الذكي لوثائق ميدي لينك", "MediLink AI Help Assistant")</h2>
+                    <p class="text-muted small mb-0">
+                        @T.Pick("مساعد محلي مدعوم بنظام الاسترجاع المعزز (RAG) للإجابة عن أسئلة النظام بدقة وموثوقية.", "Local RAG-powered help assistant grounded strictly in MediLink documentation.")
+                    </p>
+                </div>
+                <span class="badge bg-info text-dark">@T.Pick("محلي بالكامل · غير تشخيصي", "Local RAG · Non-Diagnostic")</span>
+            </div>
+
+            <partial name="_HelpChatPanel" />
+        </div>
+    </div>
+</div>

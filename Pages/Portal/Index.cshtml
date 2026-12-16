@@ -1,0 +1,202 @@
+@page
+@model MediLink.Pages.Portal.IndexModel
+@{
+    ViewData["Title"] = T.Pick("ملخصي الصحي", "My Health Summary");
+    var p = Model.PatientRecord;
+    var record = p.MedicalRecord;
+}
+
+<div class="alert alert-info small d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <span>
+        <strong>@T.Pick("ملخص المريض للقراءة فقط:", "Read-Only Patient Summary:")</strong>
+        @T.Pick("تعرض هذه الصفحة ملخصاً تجريبياً خاصاً بك فقط. لتعديل البيانات السريرية تواصل مع المستشفى المسجل به.", "You are viewing your own synthetic summary only. Contact your registered hospital for clinical updates.")
+    </span>
+    <a asp-page="/Portal/Credentials" class="btn btn-sm btn-outline-primary">@T.Pick("إدارة بيانات الدخول", "Manage Sign-In Credentials")</a>
+</div>
+
+<div class="ml-card p-3 mb-4">
+    <div class="row align-items-center g-3">
+        <div class="col-sm-auto text-center">
+            <img src="@Model.QrDataUri" alt="Emergency QR for @p.PatientIdentifier" class="img-fluid border rounded p-2 bg-white" style="width: 190px;" />
+        </div>
+        <div class="col">
+            <h2 class="h6 fw-bold text-primary">@T.Pick("بطاقة الطوارئ الخاصة بي", "My Emergency QR Card")</h2>
+            <p class="small text-muted mb-2">@T.Pick("اعرضي هذه البطاقة لطاقم الرعاية عند الحاجة. الرمز لا يحتوي على بياناتك الطبية؛ ويحتاج الموظف إلى تسجيل الدخول وصلاحية للوصول.", "Show this card to care staff when needed. The QR contains no medical details; staff must sign in and be authorized to access it.")</p>
+            <div class="d-flex flex-wrap gap-2 no-print">
+                <a asp-page-handler="DownloadQrPng" class="btn btn-outline-primary btn-sm">@T.Pick("تنزيل بطاقة QR", "Download QR Card")</a>
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()">@T.Pick("طباعة", "Print")</button>
+            </div>
+            <label for="PortalQrLookupUrl" class="form-label small fw-semibold mt-3 mb-1">@T.Pick("رابط البحث الطارئ للنسخ:", "Emergency lookup link to copy:")</label>
+            <div class="input-group input-group-sm no-print">
+                <input id="PortalQrLookupUrl" class="form-control text-start ltr-inline" dir="ltr" value="@Model.QrLookupUrl" readonly />
+                <button type="button" class="btn btn-outline-primary" data-copy-target="PortalQrLookupUrl">@T.Pick("نسخ الرابط", "Copy link")</button>
+            </div>
+            <div class="small mt-2"><strong>@T.Pick("معرّف الملف:", "Record ID:")</strong> <span class="ltr-inline">@p.PatientIdentifier</span></div>
+        </div>
+    </div>
+</div>
+
+<div class="ml-card p-3 mb-4">
+    <h2 class="h6 fw-bold text-primary mb-3">@T.Pick("البيانات الأساسية والتسجيل", "Personal & Registration Summary")</h2>
+    <div class="row g-2 small">
+        <div class="col-md-4"><span class="text-muted">@T.Pick("معرّف المريض:", "Patient ID:")</span> <strong class="ltr-inline">@p.PatientIdentifier</strong></div>
+        <div class="col-md-4"><span class="text-muted">@T.Pick("الاسم الكامل:", "Full Name:")</span> <strong>@p.FullName</strong></div>
+        <div class="col-md-4"><span class="text-muted">@T.Pick("الرمز التعريفي (مقنّع):", "Demo ID (Masked):")</span> <code class="ltr-inline">@IdentityMaskingHelper.Mask(p.SyntheticIdentityNumber)</code></div>
+        <div class="col-md-4"><span class="text-muted">@T.Pick("تاريخ الميلاد:", "DOB:")</span> <span class="ltr-inline">@p.DateOfBirth.ToString("yyyy-MM-dd")</span></div>
+        <div class="col-md-4"><span class="text-muted">@T.Pick("النوع:", "Gender:")</span> @T.GenderLabel(p.Gender)</div>
+        <div class="col-md-4"><span class="text-muted">@T.Pick("فصيلة الدم:", "Blood Type:")</span> <span class="ltr-inline">@(string.IsNullOrWhiteSpace(record?.BloodType) ? T.Pick("غير مسجل", "Not recorded") : record.BloodType)</span></div>
+        <div class="col-md-6"><span class="text-muted">@T.Pick("المستشفى المسجل به:", "Home Hospital:")</span> @p.Hospital?.Name</div>
+        <div class="col-md-6"><span class="text-muted">@T.Pick("جهة اتصال الطوارئ:", "Emergency Contact:")</span> @p.EmergencyContactName (<span class="ltr-inline">@p.EmergencyContactPhone</span>)</div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="ml-card p-3 h-100">
+            <h2 class="h6 fw-bold text-danger mb-2">@T.Pick("الحساسيات", "Allergies")</h2>
+            @if (record is null || record.Allergies.Count == 0)
+            {
+                <p class="text-muted small mb-0">@T.Pick("لا توجد حساسيات مسجلة.", "No allergies recorded.")</p>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush small">
+                    @foreach (var a in record.Allergies)
+                    {
+                        <li class="list-group-item px-0 d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="fw-semibold ltr-inline">@a.Allergen</div>
+                                <div class="text-muted">@T.Pick("التفاعل:", "Reaction:") <span class="ltr-inline">@(string.IsNullOrWhiteSpace(a.Reaction) ? T.Pick("غير مسجل", "Not recorded") : a.Reaction)</span></div>
+                            </div>
+                            <span class="badge badge-severity-@a.Severity">@T.SeverityLabel(a.Severity)</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="ml-card p-3 h-100">
+            <h2 class="h6 fw-bold text-primary mb-2">@T.Pick("الأمراض المزمنة", "Chronic Conditions")</h2>
+            @if (record is null || record.Conditions.Count == 0)
+            {
+                <p class="text-muted small mb-0">@T.Pick("لا توجد أمراض مزمنة مسجلة.", "No chronic conditions recorded.")</p>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush small">
+                    @foreach (var c in record.Conditions)
+                    {
+                        <li class="list-group-item px-0 d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="fw-semibold ltr-inline">@c.ConditionName</div>
+                                @if (!string.IsNullOrWhiteSpace(c.Notes))
+                                {
+                                    <div class="text-muted">@c.Notes</div>
+                                }
+                            </div>
+                            <span class="badge bg-light text-dark border">@T.ConditionStatusLabel(c.Status)</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="ml-card p-3 h-100">
+            <h2 class="h6 fw-bold text-success mb-2">@T.Pick("الأدوية الحالية", "Current Medications")</h2>
+            @if (record is null || !record.Medications.Any(m => m.IsActive))
+            {
+                <p class="text-muted small mb-0">@T.Pick("لا توجد أدوية حالية مسجلة.", "No active medications recorded.")</p>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush small">
+                    @foreach (var m in record.Medications.Where(x => x.IsActive))
+                    {
+                        <li class="list-group-item px-0">
+                            <div class="fw-semibold ltr-inline">@m.MedicationName</div>
+                            <div class="text-muted ltr-inline">@(m.Dosage ?? "Dosage N/A") &middot; @(m.Frequency ?? "Frequency N/A")</div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="ml-card p-3 h-100">
+            <h2 class="h6 fw-bold mb-2">@T.Pick("العمليات الجراحية السابقة", "Previous Surgeries")</h2>
+            @if (record is null || record.Surgeries.Count == 0)
+            {
+                <p class="text-muted small mb-0">@T.Pick("لا توجد عمليات جراحية مسجلة.", "No previous surgeries recorded.")</p>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush small">
+                    @foreach (var s in record.Surgeries)
+                    {
+                        <li class="list-group-item px-0">
+                            <div class="fw-semibold ltr-inline">@s.ProcedureName @(s.SurgeryYear.HasValue ? $"({s.SurgeryYear})" : T.Pick("(السنة غير مسجلة)", "(Year N/A)"))</div>
+                            @if (!string.IsNullOrWhiteSpace(s.FacilityName))
+                            {
+                                <div class="text-muted">@s.FacilityName</div>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="ml-card p-3 h-100">
+            <h2 class="h6 fw-bold text-primary mb-2">@T.Pick("أحدث الزيارات السريرية", "Recent Visits / Encounters")</h2>
+            @if (p.Encounters.Count == 0)
+            {
+                <p class="text-muted small mb-0">@T.Pick("لا توجد زيارات مسجلة.", "No encounters recorded.")</p>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush small">
+                    @foreach (var e in p.Encounters.OrderByDescending(x => x.EncounterDateUtc).Take(5))
+                    {
+                        <li class="list-group-item px-0">
+                            <div class="fw-semibold"><span class="ltr-inline">@e.EncounterDateUtc.ToString("yyyy-MM-dd")</span> &middot; @e.Hospital?.Name</div>
+                            <div>@e.ChiefComplaint &mdash; <em>@e.Diagnosis</em></div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="ml-card p-3 h-100">
+            <h2 class="h6 fw-bold text-primary mb-2">@T.Pick("حالة تحويلاتي", "My Referral Statuses")</h2>
+            @if (p.Referrals.Count == 0)
+            {
+                <p class="text-muted small mb-0">@T.Pick("لا توجد تحويلات مسجلة.", "No referrals on file.")</p>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush small">
+                    @foreach (var r in p.Referrals.OrderByDescending(x => x.UpdatedAtUtc))
+                    {
+                        <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold"><span class="ltr-inline">@r.ReferralNumber</span> &middot; <span class="ltr-inline">@r.RequiredSpecialty</span></div>
+                                <div class="text-muted">@T.Pick("الوجهة:", "Destination:") @r.ToHospital?.Name</div>
+                            </div>
+                            <span class="badge badge-status-@r.Status">@T.ReferralStatusLabel(r.Status)</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>

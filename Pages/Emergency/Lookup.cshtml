@@ -1,0 +1,153 @@
+@page
+@model MediLink.Pages.Emergency.LookupModel
+@{
+    ViewData["Title"] = T.Pick("ملخص الطوارئ الطبي المحدود", "Emergency Medical Summary");
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="ml-card p-4 border-danger border-opacity-50" style="max-width: 640px;">
+        <div class="badge bg-danger mb-2">@T.Pick("تعذر العرض", "Lookup Error")</div>
+        <h2 class="h5 fw-bold">@T.Pick("ملخص الطوارئ غير متاح", "Emergency Summary Unavailable")</h2>
+        <p class="text-muted mb-3">@Model.ErrorMessage</p>
+        <a asp-page="/Index" class="btn btn-primary btn-sm">@T.Pick("العودة إلى الرئيسية", "Return to Overview")</a>
+    </div>
+}
+else if (Model.Patient is not null)
+{
+    var record = Model.Patient.MedicalRecord;
+    var activeMeds = record?.Medications.Where(m => m.IsActive).ToList() ?? [];
+
+    <div class="alert alert-info small d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <span>
+            <strong>@T.Pick("عرض طوارئ محدود:", "Limited Emergency View:")</strong>
+            @T.Pick("تم التحقق من الهوية والصلاحية وتسجيل الوصول. يعرض الحساسيات والأمراض المزمنة والأدوية الحالية فقط (بيانات تجريبية).", "Authenticated & authorized access logged. Shows Allergies, Chronic Conditions, and Current Medications only (synthetic data).")
+        </span>
+        <span class="badge bg-primary ltr-inline">@Model.Patient.PatientIdentifier</span>
+    </div>
+
+    <div class="ml-card p-3 mb-3">
+        <div class="row g-2 small">
+            <div class="col-md-4"><span class="text-muted">@T.Pick("اسم المريض:", "Patient Name:")</span> <strong>@Model.Patient.FullName</strong></div>
+            <div class="col-md-4"><span class="text-muted">@T.Pick("تاريخ الميلاد:", "DOB:")</span> <strong class="ltr-inline">@Model.Patient.DateOfBirth.ToString("yyyy-MM-dd")</strong></div>
+            <div class="col-md-4"><span class="text-muted">@T.Pick("المستشفى المسجل به:", "Home Facility:")</span> <strong>@Model.Patient.Hospital?.Name</strong></div>
+        </div>
+    </div>
+
+    <!-- Assistive AI #1: Fast Emergency Medical Summary -->
+    <div class="ml-ai-box mb-3">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <div>
+                <span class="badge bg-info text-dark me-1">@T.Pick("ذكاء اصطناعي مساعد", "Assistive AI")</span>
+                <strong class="small">@T.Pick("ملخص الطوارئ السريع (من البيانات المسجلة فقط)", "Fast Emergency Summary (Recorded Data Only)")</strong>
+            </div>
+            <form method="post" asp-page-handler="EmergencySummary" data-loading-form>
+                <input type="hidden" asp-for="Token" />
+                <button type="submit" class="btn btn-sm btn-primary">@T.Pick("توليد ملخص الطوارئ السريع", "Generate Fast Emergency Summary")</button>
+            </form>
+        </div>
+        <div class="ml-ai-disclaimer small mb-2">@AssistiveAiService.GetDisclaimer(T.IsArabic)</div>
+
+        @if (Model.FastAiSummary is not null)
+        {
+            <div class="bg-white border rounded p-3 small">
+                <ul class="mb-2">
+                    <li><strong>@T.Pick("الحساسيات:", "Allergies:")</strong> <span class="ltr-inline">@Model.FastAiSummary.AllergiesLine</span></li>
+                    <li><strong>@T.Pick("الأمراض المزمنة:", "Chronic Conditions:")</strong> <span class="ltr-inline">@Model.FastAiSummary.ConditionsLine</span></li>
+                    <li><strong>@T.Pick("الأدوية الحالية:", "Current Medications:")</strong> <span class="ltr-inline">@Model.FastAiSummary.MedicationsLine</span></li>
+                </ul>
+                @if (Model.FastAiSummary.VerifyFlags.Count > 0)
+                {
+                    <div class="alert alert-warning py-2 mb-0">
+                        <strong>@T.Pick("تنبيهات التحقق (بيانات غير مسجلة):", "Verification Flags (Missing Data):")</strong>
+                        <ul class="mb-0 mt-1">
+                            @foreach (var flag in Model.FastAiSummary.VerifyFlags)
+                            {
+                                <li>@flag</li>
+                            }
+                        </ul>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <div class="ml-card p-3 h-100 border-danger border-opacity-25">
+                <h2 class="h6 fw-bold text-danger mb-3">@T.Pick("١. الحساسيات الدوائية والغذائية", "1. Allergies")</h2>
+                @if (record is null || record.Allergies.Count == 0)
+                {
+                    <p class="text-muted small mb-0">@T.Pick("غير مسجل — تحقق مع المريض قبل صرف الأدوية.", "None recorded — verify with patient if responsive.")</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush small">
+                        @foreach (var a in record.Allergies)
+                        {
+                            <li class="list-group-item px-0 d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-bold ltr-inline">@a.Allergen</div>
+                                    <div class="text-muted">@T.Pick("التفاعل:", "Reaction:") <span class="ltr-inline">@(string.IsNullOrWhiteSpace(a.Reaction) ? T.Pick("غير مسجل", "Not recorded") : a.Reaction)</span></div>
+                                </div>
+                                <span class="badge badge-severity-@a.Severity">@T.SeverityLabel(a.Severity)</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="ml-card p-3 h-100">
+                <h2 class="h6 fw-bold text-primary mb-3">@T.Pick("٢. الأمراض المزمنة", "2. Chronic Conditions")</h2>
+                @if (record is null || record.Conditions.Count == 0)
+                {
+                    <p class="text-muted small mb-0">@T.Pick("غير مسجل.", "None recorded.")</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush small">
+                        @foreach (var c in record.Conditions)
+                        {
+                            <li class="list-group-item px-0 d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-semibold ltr-inline">@c.ConditionName</div>
+                                    @if (!string.IsNullOrWhiteSpace(c.Notes))
+                                    {
+                                        <div class="text-muted">@c.Notes</div>
+                                    }
+                                </div>
+                                <span class="badge bg-light text-dark border">@T.ConditionStatusLabel(c.Status)</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="ml-card p-3 h-100">
+                <h2 class="h6 fw-bold text-success mb-3">@T.Pick("٣. الأدوية الحالية", "3. Current Medications")</h2>
+                @if (activeMeds.Count == 0)
+                {
+                    <p class="text-muted small mb-0">@T.Pick("لا توجد أدوية حالية مسجلة.", "No active medications recorded.")</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush small">
+                        @foreach (var m in activeMeds)
+                        {
+                            <li class="list-group-item px-0">
+                                <div class="fw-semibold ltr-inline">@m.MedicationName</div>
+                                <div class="text-muted ltr-inline">
+                                    @(m.Dosage ?? "Dosage N/A") &middot; @(m.Frequency ?? "Frequency N/A") @(string.IsNullOrWhiteSpace(m.Route) ? "" : $"· {m.Route}")
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+}

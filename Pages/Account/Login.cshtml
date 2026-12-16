@@ -1,0 +1,141 @@
+@page
+@model MediLink.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = T.Pick("تسجيل الدخول", "Sign In");
+    var returnUrl = $"{HttpContext.Request.Path}{HttpContext.Request.QueryString}";
+    var nextLang = T.IsArabic ? "en" : "ar";
+    var switchLabel = T.IsArabic ? "English" : "العربية";
+}
+
+<div class="container" style="max-width: 1020px;">
+    <div class="row g-4 align-items-stretch">
+        <div class="col-lg-5">
+            <div class="ml-card p-4 h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-primary fs-6 ltr-inline">ML</span>
+                            <div>
+                                <h1 class="h4 mb-0 fw-bold">@T.Pick("ميدي لينك", "MediLink")</h1>
+                                <div class="small text-muted">@T.Pick("التاريخ المرضي الموحد وتحويلات الطوارئ", "Unified Medical History & Emergency Referral")</div>
+                            </div>
+                        </div>
+                        <a asp-page="/SetLanguage" asp-route-lang="@nextLang" asp-route-returnUrl="@returnUrl" class="btn btn-outline-primary btn-sm">
+                            @switchLabel
+                        </a>
+                    </div>
+
+                    <div class="alert alert-warning small py-2 mb-3">
+                        <strong>@T.Pick("نموذج أكاديمي تجريبي:", "Academic Prototype Only:")</strong>
+                        @T.Pick("يستخدم بيانات افتراضية فقط بين مستشفيين افتراضيين. لا تدخل بيانات مرضى حقيقية.", "Uses synthetic data between two virtual hospitals. Do not enter real patient information.")
+                    </div>
+
+                    <form method="post" data-loading-form>
+                        <input type="hidden" asp-for="ReturnUrl" />
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="Input.Email" class="form-label fw-semibold">@T.Pick("البريد الإلكتروني", "Email")</label>
+                            <input asp-for="Input.Email" class="form-control ltr-inline text-start" dir="ltr" autocomplete="username" placeholder="doctor.sjgh@medilink.demo" />
+                            <span asp-validation-for="Input.Email" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Input.Password" class="form-label fw-semibold">@T.Pick("كلمة المرور", "Password")</label>
+                            <input asp-for="Input.Password" class="form-control ltr-inline text-start" dir="ltr" autocomplete="current-password" />
+                            <span asp-validation-for="Input.Password" class="text-danger small"></span>
+                            <div class="text-end mt-1"><a asp-page="/Account/ForgotPassword" class="small">@T.Pick("نسيت كلمة المرور؟", "Forgot your password?")</a></div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 fw-semibold">@T.Pick("دخول إلى النظام", "Sign In to MediLink")</button>
+                    </form>
+                </div>
+
+                <div class="small text-muted mt-3 pt-3 border-top">
+                    @T.Pick("تخضع جميع العمليات لصلاحيات الأدوار على الخادم وتسجيل المراجعة الأمنية.", "All clinical, referral, and emergency QR accesses are protected by server-side RBAC and recorded in the audit log.")
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="ml-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h6 fw-bold mb-0">@T.Pick("حسابات العرض التجريبية (دخول بضغطة واحدة)", "One-Click Demonstration Accounts")</h2>
+                    <span class="badge bg-info text-dark">@T.Pick("للعرض التجريبي فقط", "Demo Only")</span>
+                </div>
+                <p class="small text-muted mb-3">
+                    @T.Pick("اختر أي حساب تجريبي من القائمة أدناه لملء البيانات تلقائياً أو تسجيل الدخول مباشرة، دون الحاجة لحفظ عناوين البريد.", "Click any demonstration account below to pre-fill or sign in immediately without memorizing emails.")
+                    <span class="ms-1">@T.Pick("كلمة المرور التجريبية:", "Demo password:") <code class="ltr-inline">MediLinkDemo!2026</code></span>
+                </p>
+
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle small mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>@T.Pick("الدور الوظيفي", "Role")</th>
+                                <th>@T.Pick("مستشفى القاهرة الافتراضي", "Cairo Virtual Hospital")</th>
+                                <th>@T.Pick("مستشفى الإسكندرية الافتراضي", "Alexandria Virtual Hospital")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="fw-semibold">@T.RoleName(AppRoles.Doctor)</td>
+                                <td><button type="button" class="btn btn-outline-primary btn-sm w-100 text-start demo-fill" data-email="doctor.sjgh@medilink.demo">د. أحمد سامي</button></td>
+                                <td><button type="button" class="btn btn-outline-primary btn-sm w-100 text-start demo-fill" data-email="doctor.hvmc@medilink.demo">د. منى فؤاد</button></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-semibold">@T.RoleName(AppRoles.Nurse)</td>
+                                <td><button type="button" class="btn btn-outline-primary btn-sm w-100 text-start demo-fill" data-email="nurse.sjgh@medilink.demo">الممرضة سارة علي</button></td>
+                                <td><button type="button" class="btn btn-outline-primary btn-sm w-100 text-start demo-fill" data-email="nurse.hvmc@medilink.demo">الممرض عمر حسن</button></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-semibold">@T.RoleName(AppRoles.ReceivingHospitalStaff)</td>
+                                <td><button type="button" class="btn btn-outline-secondary btn-sm w-100 text-start demo-fill" data-email="intake.sjgh@medilink.demo">أ. طارق منصور</button></td>
+                                <td><button type="button" class="btn btn-outline-secondary btn-sm w-100 text-start demo-fill" data-email="intake.hvmc@medilink.demo">أ. يمنى عادل</button></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-semibold">@T.RoleName(AppRoles.HospitalAdministrator)</td>
+                                <td><button type="button" class="btn btn-outline-secondary btn-sm w-100 text-start demo-fill" data-email="admin.sjgh@medilink.demo">أ. هدى الشريف</button></td>
+                                <td><button type="button" class="btn btn-outline-secondary btn-sm w-100 text-start demo-fill" data-email="admin.hvmc@medilink.demo">أ. خالد نصر</button></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-semibold">@T.RoleName(AppRoles.ITSecurityAdministrator)</td>
+                                <td><button type="button" class="btn btn-outline-dark btn-sm w-100 text-start demo-fill" data-email="security.sjgh@medilink.demo">م. كريم عبد الرحمن</button></td>
+                                <td><button type="button" class="btn btn-outline-dark btn-sm w-100 text-start demo-fill" data-email="security.hvmc@medilink.demo">م. مازن توفيق</button></td>
+                            </tr>
+                            <tr class="table-info">
+                                <td class="fw-semibold">@T.Pick("بوابة المريض", "Patient Portal")</td>
+                                <td><button type="button" class="btn btn-info btn-sm w-100 text-start demo-fill" data-email="patient.arthur@medilink.demo">أحمد حسن (<span class="ltr-inline">SJ-1001</span>)</button></td>
+                                <td><button type="button" class="btn btn-info btn-sm w-100 text-start demo-fill" data-email="patient.evelyn@medilink.demo">منى محمود (<span class="ltr-inline">HV-2001</span>)</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 small text-muted">
+                    <span>@T.Pick("لا يُسمح بالتسجيل الذاتي للمرضى؛ يتم تفعيل حساب المريض عبر الطاقم المختص بعد التحقق من الهوية.", "Self-registration is disabled; patient accounts are activated by authorized staff after identity verification.")</span>
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="autoSubmitDemo" checked />
+                        <label class="form-check-label" for="autoSubmitDemo">@T.Pick("دخول تلقائي عند الاختيار", "Auto sign-in on click")</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll(".demo-fill").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.getElementById("Input_Email").value = btn.dataset.email;
+                document.getElementById("Input_Password").value = "MediLinkDemo!2026";
+                const auto = document.getElementById("autoSubmitDemo");
+                if (auto && auto.checked) {
+                    btn.closest(".container").querySelector("form").submit();
+                }
+            });
+        });
+    </script>
+}

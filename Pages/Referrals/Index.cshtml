@@ -1,0 +1,126 @@
+@page
+@model MediLink.Pages.Referrals.IndexModel
+@{
+    ViewData["Title"] = T.Pick("التحويلات الطبية", "Referrals");
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <p class="text-muted small mb-0">
+        @if (Model.Staff.IsReceivingStaff)
+        {
+            <span>@T.Pick("يعرض التحويلات الواردة الموجهة إلى:", "Showing incoming referrals addressed to:") <strong>@Model.Staff.Hospital.Name</strong>.</span>
+        }
+        else
+        {
+            <span>@T.Pick("يعرض التحويلات المرتبطة بـ:", "Showing referrals involving:") <strong>@Model.Staff.Hospital.Name</strong>.</span>
+        }
+    </p>
+    @if (Model.Staff.IsDoctor)
+    {
+        <a asp-page="/Referrals/Create" class="btn btn-primary">+ @T.Pick("تحويل جديد", "New Referral")</a>
+    }
+</div>
+
+<div class="ml-card p-3 mb-3">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label asp-for="Status" class="form-label small fw-semibold mb-1">@T.Pick("الحالة", "Status")</label>
+            <select asp-for="Status" class="form-select form-select-sm">
+                <option value="">@T.Pick("كل الحالات", "All Statuses")</option>
+                @foreach (var s in Enum.GetValues<ReferralStatus>())
+                {
+                    <option value="@s">@T.ReferralStatusLabel(s)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label asp-for="Urgency" class="form-label small fw-semibold mb-1">@T.Pick("الأولوية", "Urgency")</label>
+            <select asp-for="Urgency" class="form-select form-select-sm">
+                <option value="">@T.Pick("كل الأولويات", "All Urgencies")</option>
+                @foreach (var u in Enum.GetValues<ReferralUrgency>())
+                {
+                    <option value="@u">@T.UrgencyLabel(u)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="HospitalFilterId" class="form-label small fw-semibold mb-1">@T.Pick("المستشفى المعني", "Hospital Involved")</label>
+            <select asp-for="HospitalFilterId" class="form-select form-select-sm">
+                <option value="">@T.Pick("كلا المستشفيين الافتراضيين", "All Virtual Hospitals")</option>
+                @foreach (var h in Model.Hospitals)
+                {
+                    <option value="@h.Id">@h.Name (@h.Code)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label asp-for="FromDate" class="form-label small fw-semibold mb-1">@T.Pick("من تاريخ", "From Date")</label>
+            <input asp-for="FromDate" type="date" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label asp-for="ToDate" class="form-label small fw-semibold mb-1">@T.Pick("إلى تاريخ", "To Date")</label>
+            <input asp-for="ToDate" type="date" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-1 d-flex gap-1">
+            <button type="submit" class="btn btn-sm btn-outline-primary w-100">@T.Pick("تصفية", "Filter")</button>
+        </div>
+    </form>
+</div>
+
+@if (Model.Referrals.Count == 0)
+{
+    <div class="ml-card p-5 text-center">
+        <h2 class="h5 fw-semibold">@T.Pick("لا توجد تحويلات مطابقة", "No referrals match your filters")</h2>
+        <p class="text-muted small mb-3">@T.Pick("عدّل خيارات التصفية لعرض التحويلات.", "Adjust the status, urgency, hospital, or date filters.")</p>
+        <a asp-page="/Referrals/Index" class="btn btn-outline-secondary btn-sm">@T.Pick("إعادة ضبط", "Reset Filters")</a>
+    </div>
+}
+else
+{
+    <div class="ml-card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light text-muted">
+                    <tr>
+                        <th>@T.Pick("رقم التحويل", "Referral #")</th>
+                        <th>@T.Pick("المريض", "Patient")</th>
+                        <th>@T.Pick("المسار", "Direction")</th>
+                        <th>@T.Pick("التخصص", "Specialty")</th>
+                        <th>@T.Pick("الأولوية", "Urgency")</th>
+                        <th>@T.Pick("الحالة", "Status")</th>
+                        <th>@T.Pick("المحاولة", "Attempt")</th>
+                        <th>@T.Pick("آخر تحديث (UTC)", "Updated (UTC)")</th>
+                        <th class="text-end">@T.Pick("إجراء", "Action")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Referrals)
+                    {
+                        <tr>
+                            <td class="fw-semibold ltr-inline">@r.ReferralNumber</td>
+                            <td>
+                                <span class="fw-semibold ltr-inline">@r.Patient?.PatientIdentifier</span>
+                                <div class="text-muted">@r.Patient?.FullName</div>
+                            </td>
+                            <td>
+                                <span class="ltr-inline">
+                                    <span class="badge bg-light text-dark border">@r.FromHospital?.Code</span>
+                                    &rarr;
+                                    <span class="badge bg-light text-dark border">@r.ToHospital?.Code</span>
+                                </span>
+                            </td>
+                            <td class="ltr-inline">@r.RequiredSpecialty</td>
+                            <td><span class="badge badge-urgency-@r.Urgency">@T.UrgencyLabel(r.Urgency)</span></td>
+                            <td><span class="badge badge-status-@r.Status">@T.ReferralStatusLabel(r.Status)</span></td>
+                            <td>#@r.AttemptNumber</td>
+                            <td class="text-nowrap ltr-inline">@r.UpdatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="text-end">
+                                <a asp-page="/Referrals/Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary">@T.Pick("مراجعة", "Review")</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

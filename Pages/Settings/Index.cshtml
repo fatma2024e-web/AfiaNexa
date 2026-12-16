@@ -1,0 +1,91 @@
+@page
+@model MediLink.Pages.Settings.IndexModel
+@{
+    ViewData["Title"] = T.Pick("الإعدادات وبيانات العرض التجريبية", "Settings & Demo Information");
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="ml-card p-3 h-100">
+            <h2 class="h6 fw-bold text-primary mb-3">@T.Pick("الجلسة الحالية وبيئة التشغيل", "Signed-In Session & Environment")</h2>
+            <dl class="row small mb-0">
+                <dt class="col-sm-4 text-muted">@T.Pick("المستخدم", "Staff Member")</dt>
+                <dd class="col-sm-8 fw-semibold">@Model.Staff.User.FullName</dd>
+
+                <dt class="col-sm-4 text-muted">@T.Pick("البريد الإلكتروني", "Email")</dt>
+                <dd class="col-sm-8 ltr-inline">@Model.Staff.User.Email</dd>
+
+                <dt class="col-sm-4 text-muted">@T.Pick("الدور الوظيفي", "Assigned Role")</dt>
+                <dd class="col-sm-8"><span class="badge bg-secondary">@T.RoleName(Model.Staff.Role)</span></dd>
+
+                <dt class="col-sm-4 text-muted">@T.Pick("المستشفى", "Assigned Hospital")</dt>
+                <dd class="col-sm-8">@Model.Staff.Hospital.Name (<span class="ltr-inline">@Model.Staff.Hospital.Code</span>)</dd>
+
+                <dt class="col-sm-4 text-muted">@T.Pick("مزود قاعدة البيانات", "Database Provider")</dt>
+                <dd class="col-sm-8"><code class="ltr-inline">@Model.ActiveDbProvider</code></dd>
+
+                <dt class="col-sm-4 text-muted">@T.Pick("وضع الذكاء الاصطناعي", "AI Prototype Mode")</dt>
+                <dd class="col-sm-8">@T.Pick("محرك محلي حتمي (بدون اتصال خارجي)", "Local Deterministic Engine (no external calls)")</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="ml-card p-3 h-100 border-warning border-opacity-50">
+            <h2 class="h6 fw-bold text-warning-emphasis mb-2">@T.Pick("حدود النموذج الأكاديمي وإخلاء المسؤولية", "Prototype Boundaries & Safety Notice")</h2>
+            <ul class="small mb-0">
+                <li><strong>@T.Pick("نموذج أكاديمي فقط:", "Academic Prototype Only:")</strong> @T.Pick("غير مخصص أو معتمد للاستخدام الطبي أو القانوني الفعلي.", "Not certified for real-world clinical, legal, or regulatory use.")</li>
+                <li><strong>@T.Pick("بيانات تجريبية بالكامل:", "Synthetic Data Only:")</strong> @T.Pick("يعمل بين مستشفيين افتراضيين فقط دون أي ربط بسجل قومي أو مستشفيات حقيقية.", "Uses fictional patients between two virtual hospitals only; no real registry or external integrations.")</li>
+                <li><strong>@T.Pick("أدوات AI مساعدة فقط:", "Non-Diagnostic AI:")</strong> @T.Pick("لا تشخص ولا تصف علاجاً؛ يلزم مراجعة وموافقة المختص.", "Does not diagnose or recommend treatment; clinician confirmation required.")</li>
+                <li><strong>@T.Pick("الضوابط الأمنية:", "Security Controls:")</strong> @T.Pick("تحقق صلاحيات على الخادم، رموز QR مبهمة، تقنيع الرموز التعريفية، وسجل مراجعة غير قابل للتعديل.", "Server-side RBAC, opaque QR tokens, masked demo IDs, and append-only audit log.")</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="ml-card p-3 mb-4">
+    <h2 class="h6 fw-bold text-primary mb-3">@T.Pick("المستشفيان الافتراضيان والخدمات المهيأة", "Virtual Hospitals & Configured Services")</h2>
+    <div class="row g-3">
+        @foreach (var h in Model.Hospitals)
+        {
+            <div class="col-md-6">
+                <div class="border rounded p-3 h-100">
+                    <div class="fw-bold">@h.Name (<span class="ltr-inline">@h.Code</span>)</div>
+                    <div class="small text-muted mb-2">@h.FacilityType &middot; @h.Address</div>
+                    <div class="d-flex flex-wrap gap-1">
+                        @foreach (var svc in h.GetServiceList())
+                        {
+                            <span class="badge bg-light text-dark border ltr-inline">@svc</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="ml-card p-3">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 fw-bold text-primary mb-0">@T.Pick("حسابات العرض التجريبية", "Demonstration-Only Accounts")</h2>
+        <span class="badge bg-info text-dark">@T.Pick("كلمة المرور:", "Demo Password:") <span class="ltr-inline">MediLinkDemo!2026</span></span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>@T.Pick("الدور", "Role")</th>
+                    <th>@T.Pick("مستشفى القاهرة الافتراضي", "Cairo Virtual Hospital")</th>
+                    <th>@T.Pick("مستشفى الإسكندرية الافتراضي", "Alexandria Virtual Hospital")</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>@T.RoleName(AppRoles.Doctor)</td><td>د. أحمد سامي &middot; <code class="ltr-inline">doctor.sjgh@medilink.demo</code></td><td>د. منى فؤاد &middot; <code class="ltr-inline">doctor.hvmc@medilink.demo</code></td></tr>
+                <tr><td>@T.RoleName(AppRoles.Nurse)</td><td>الممرضة سارة علي &middot; <code class="ltr-inline">nurse.sjgh@medilink.demo</code></td><td>الممرض عمر حسن &middot; <code class="ltr-inline">nurse.hvmc@medilink.demo</code></td></tr>
+                <tr><td>@T.RoleName(AppRoles.ReceivingHospitalStaff)</td><td>أ. طارق منصور &middot; <code class="ltr-inline">intake.sjgh@medilink.demo</code></td><td>أ. يمنى عادل &middot; <code class="ltr-inline">intake.hvmc@medilink.demo</code></td></tr>
+                <tr><td>@T.RoleName(AppRoles.HospitalAdministrator)</td><td>أ. هدى الشريف &middot; <code class="ltr-inline">admin.sjgh@medilink.demo</code></td><td>أ. خالد نصر &middot; <code class="ltr-inline">admin.hvmc@medilink.demo</code></td></tr>
+                <tr><td>@T.RoleName(AppRoles.ITSecurityAdministrator)</td><td>م. كريم عبد الرحمن &middot; <code class="ltr-inline">security.sjgh@medilink.demo</code></td><td>م. مازن توفيق &middot; <code class="ltr-inline">security.hvmc@medilink.demo</code></td></tr>
+                <tr><td>@T.RoleName(AppRoles.Patient)</td><td>أحمد حسن (<span class="ltr-inline">SJ-1001</span>) &middot; <code class="ltr-inline">patient.arthur@medilink.demo</code></td><td>منى محمود (<span class="ltr-inline">HV-2001</span>) &middot; <code class="ltr-inline">patient.evelyn@medilink.demo</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>

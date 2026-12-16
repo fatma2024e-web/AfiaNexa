@@ -1,0 +1,70 @@
+@page
+@model MediLink.Pages.Admin.Users.CreateModel
+@{
+    ViewData["Title"] = T.Pick("إنشاء حساب موظف", "Create Staff Account");
+}
+
+<div class="mb-3">
+    <a asp-page="/Admin/Users/Index" class="btn btn-outline-secondary btn-sm">&larr; @T.Pick("العودة لإدارة المستخدمين", "Back to User Management")</a>
+</div>
+
+<div class="ml-card p-4" style="max-width: 660px;">
+    <form method="post" data-loading-form>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+        <div class="mb-3">
+            <label asp-for="Input.FullName" class="form-label fw-semibold">@T.Pick("الاسم الكامل", "Full Name")</label>
+            <input asp-for="Input.FullName" class="form-control" />
+            <span asp-validation-for="Input.FullName" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Input.Email" class="form-label fw-semibold">@T.Pick("البريد الإلكتروني", "Email")</label>
+            <input asp-for="Input.Email" class="form-control ltr-inline text-start" dir="ltr" placeholder="staff.name@medilink.demo" />
+            <span asp-validation-for="Input.Email" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Input.JobTitle" class="form-label fw-semibold">@T.Pick("المسمى الوظيفي", "Job Title")</label>
+            <input asp-for="Input.JobTitle" class="form-control" placeholder="@T.Pick("مثال: ممرض طوارئ، طبيب باطنة", "e.g. Triage Nurse")" />
+            <span asp-validation-for="Input.JobTitle" class="text-danger small"></span>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label asp-for="Input.Role" class="form-label fw-semibold">@T.Pick("الدور الوظيفي", "Role")</label>
+                <select asp-for="Input.Role" class="form-select">
+                    @foreach (var role in AppRoles.StaffRoles)
+                    {
+                        <option value="@role">@T.RoleName(role)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Input.HospitalId" class="form-label fw-semibold">@T.Pick("المستشفى الافتراضي", "Assigned Virtual Hospital")</label>
+                <select asp-for="Input.HospitalId" class="form-select">
+                    @foreach (var h in Model.Hospitals)
+                    {
+                        <option value="@h.Id">@h.Name (@h.Code)</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <label asp-for="Input.Password" class="form-label fw-semibold">@T.Pick("كلمة المرور", "Password")</label>
+            <input asp-for="Input.Password" class="form-control ltr-inline text-start" dir="ltr" />
+            <div class="form-text">@T.Pick("١٠ أحرف على الأقل تشمل حرفاً كبيراً وصغيراً ورقماً ورمزاً.", "Minimum 10 characters with uppercase, lowercase, digit, and symbol.")</div>
+            <span asp-validation-for="Input.Password" class="text-danger small"></span>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">@T.Pick("إنشاء الحساب", "Create Staff Account")</button>
+            <a asp-page="/Admin/Users/Index" class="btn btn-outline-secondary">@T.Pick("إلغاء", "Cancel")</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

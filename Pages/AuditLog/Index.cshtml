@@ -1,0 +1,119 @@
+@page
+@model MediLink.Pages.AuditLog.IndexModel
+@{
+    ViewData["Title"] = T.Pick("سجل المراجعة الأمنية", "Audit Log");
+}
+
+<div class="alert alert-info small py-2 mb-3">
+    <strong>@T.Pick("سجل مراجعة للقراءة والإضافة فقط (مسؤول أمن المعلومات حصراً):", "Read-Only Append-Only Audit Trail (IT Security Administrator Only):")</strong>
+    @T.Pick("يعرض الأحداث غير السريرية لمستشفى", "Showing non-clinical audit activity for") <strong>@Model.Staff.Hospital.Name</strong>
+    @T.Pick("بالإضافة لمحاولات الدخول الفاشلة. لا يمكن تعديل أو حذف أي سجل.", "plus failed sign-in attempts. Audit entries cannot be modified or deleted.")
+</div>
+
+<div class="ml-card p-3 mb-3">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label asp-for="Search" class="form-label small fw-semibold mb-1">@T.Pick("بحث بالمنفذ / الهدف / الملخص", "Search Actor / Target / Summary")</label>
+            <input asp-for="Search" class="form-control form-control-sm" placeholder="@T.Pick("مثال: ML-1001 أو doctor.sjgh", "e.g. ML-1001 or doctor.sjgh")" />
+        </div>
+        <div class="col-md-3">
+            <label asp-for="ActionFilter" class="form-label small fw-semibold mb-1">@T.Pick("نوع الحدث", "Action")</label>
+            <select asp-for="ActionFilter" class="form-select form-select-sm ltr-inline">
+                <option value="">@T.Pick("كل الأحداث", "All Actions")</option>
+                <option value="@AuditActions.SignInSuccess">SignInSuccess</option>
+                <option value="@AuditActions.SignInFailed">SignInFailed</option>
+                <option value="@AuditActions.SignOut">SignOut</option>
+                <option value="@AuditActions.PatientCreated">PatientCreated</option>
+                <option value="@AuditActions.PatientViewed">PatientViewed</option>
+                <option value="@AuditActions.PatientUpdated">PatientUpdated</option>
+                <option value="@AuditActions.MedicalRecordUpdated">MedicalRecordUpdated</option>
+                <option value="@AuditActions.EncounterCreated">EncounterCreated</option>
+                <option value="@AuditActions.EmergencySummaryViewed">EmergencySummaryViewed</option>
+                <option value="@AuditActions.EmergencySummaryDenied">EmergencySummaryDenied</option>
+                <option value="@AuditActions.ReferralCreated">ReferralCreated</option>
+                <option value="@AuditActions.ReferralViewed">ReferralViewed</option>
+                <option value="@AuditActions.ReferralStatusChanged">ReferralStatusChanged</option>
+                <option value="@AuditActions.ReferralRejected">ReferralRejected</option>
+                <option value="@AuditActions.ReferralResubmitted">ReferralResubmitted</option>
+                <option value="@AuditActions.UserCreated">UserCreated</option>
+                <option value="@AuditActions.UserUpdated">UserUpdated</option>
+                <option value="@AuditActions.UserRoleChanged">UserRoleChanged</option>
+                <option value="@AuditActions.AiAssistUsed">AiAssistUsed</option>
+                <option value="@AuditActions.PatientAccountActivated">PatientAccountActivated</option>
+                <option value="@AuditActions.PatientAccountStatusChanged">PatientAccountStatusChanged</option>
+                <option value="@AuditActions.PatientPortalViewed">PatientPortalViewed</option>
+                <option value="@AuditActions.PatientCredentialsUpdated">PatientCredentialsUpdated</option>
+                <option value="@AuditActions.PartnerLookupMatched">PartnerLookupMatched</option>
+                <option value="@AuditActions.PartnerLookupNoMatch">PartnerLookupNoMatch</option>
+                <option value="@AuditActions.PartnerLookupDenied">PartnerLookupDenied</option>
+                <option value="@AuditActions.PartnerLookupFailed">PartnerLookupFailed</option>
+                <option value="@AuditActions.PartnerSummaryConfirmed">PartnerSummaryConfirmed</option>
+                <option value="@AuditActions.TemporaryEmergencyCaseCreated">TemporaryEmergencyCaseCreated</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label asp-for="OutcomeFilter" class="form-label small fw-semibold mb-1">@T.Pick("النتيجة", "Outcome")</label>
+            <select asp-for="OutcomeFilter" class="form-select form-select-sm">
+                <option value="">@T.Pick("كل النتائج", "All Outcomes")</option>
+                @foreach (var o in Enum.GetValues<AuditOutcome>())
+                {
+                    <option value="@o">@T.AuditOutcomeLabel(o)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label asp-for="FromDate" class="form-label small fw-semibold mb-1">@T.Pick("من تاريخ", "From Date")</label>
+            <input asp-for="FromDate" type="date" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-sm btn-primary w-100">@T.Pick("تصفية", "Filter")</button>
+            <a asp-page="/AuditLog/Index" class="btn btn-sm btn-outline-secondary">@T.Pick("ضبط", "Reset")</a>
+        </div>
+    </form>
+</div>
+
+@if (Model.Events.Count == 0)
+{
+    <div class="ml-card p-5 text-center">
+        <h2 class="h5 fw-semibold">@T.Pick("لا توجد سجلات مطابقة", "No audit events match your filter")</h2>
+        <p class="text-muted small mb-0">@T.Pick("جرّب توسيع معايير البحث.", "Try broadening your search criteria.")</p>
+    </div>
+}
+else
+{
+    <div class="ml-card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light text-muted">
+                    <tr>
+                        <th>@T.Pick("الوقت (UTC)", "Timestamp (UTC)")</th>
+                        <th>@T.Pick("المنفذ", "Actor")</th>
+                        <th>@T.Pick("الدور", "Role")</th>
+                        <th>@T.Pick("الإجراء", "Action")</th>
+                        <th>@T.Pick("الهدف", "Target")</th>
+                        <th>@T.Pick("النتيجة", "Outcome")</th>
+                        <th>@T.Pick("الملخص (غير سريري)", "Summary")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ev in Model.Events)
+                    {
+                        <tr>
+                            <td class="text-nowrap ltr-inline">@ev.TimestampUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td class="ltr-inline">@ev.ActorIdentifier</td>
+                            <td><span class="badge bg-light text-dark border">@T.RoleName(ev.ActorRole)</span></td>
+                            <td><code class="ltr-inline">@ev.Action</code></td>
+                            <td class="text-nowrap ltr-inline">@ev.TargetEntityType @ev.TargetEntityId</td>
+                            <td>
+                                <span class="badge @(ev.Outcome == AuditOutcome.Success ? "bg-success" : ev.Outcome == AuditOutcome.Denied ? "bg-danger" : "bg-warning text-dark")">
+                                    @T.AuditOutcomeLabel(ev.Outcome)
+                                </span>
+                            </td>
+                            <td>@ev.Summary</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

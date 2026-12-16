@@ -1,0 +1,74 @@
+@page "{id:guid}"
+@model MediLink.Pages.Referrals.ResubmitModel
+@{
+    ViewData["Title"] = T.Pick($"إعادة إرسال التحويل · {Model.Referral.ReferralNumber}", $"Resubmit Referral · {Model.Referral.ReferralNumber}");
+}
+
+<div class="mb-3">
+    <a asp-page="/Referrals/Details" asp-route-id="@Model.Referral.Id" class="btn btn-outline-secondary btn-sm">&larr; @T.Pick("العودة للتحويل", "Back to Referral")</a>
+</div>
+
+<div class="ml-card p-4" style="max-width: 760px;">
+    <div class="alert alert-danger small mb-3">
+        <strong>@T.Pick($"سبب الرفض السابق (محاولة #{Model.Referral.AttemptNumber}):", $"Previous Rejection Reason (Attempt #{Model.Referral.AttemptNumber}):")</strong>
+        @Model.Referral.RejectionReason
+    </div>
+
+    <div class="mb-3 small">
+        <strong>@T.Pick("المريض:", "Patient:")</strong> <span class="ltr-inline">@Model.Referral.Patient?.PatientIdentifier</span> &mdash; @Model.Referral.Patient?.FullName
+        &middot; <strong>@T.Pick("الوجهة:", "Destination:")</strong> @Model.Referral.ToHospital?.Name
+    </div>
+
+    <form method="post" data-loading-form>
+        <input type="hidden" asp-for="Input.Id" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label asp-for="Input.RequiredSpecialty" class="form-label fw-semibold">@T.Pick("التخصص المطلوب", "Required Specialty")</label>
+                <input asp-for="Input.RequiredSpecialty" class="form-control ltr-inline text-start" />
+                <span asp-validation-for="Input.RequiredSpecialty" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Input.Urgency" class="form-label fw-semibold">@T.Pick("الأولوية", "Urgency")</label>
+                <select asp-for="Input.Urgency" class="form-select">
+                    @foreach (var u in Enum.GetValues<ReferralUrgency>())
+                    {
+                        <option value="@u">@T.UrgencyLabel(u)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12">
+                <label asp-for="Input.Reason" class="form-label fw-semibold">@T.Pick("سبب التحويل", "Referral Reason")</label>
+                <textarea asp-for="Input.Reason" class="form-control" rows="2"></textarea>
+                <span asp-validation-for="Input.Reason" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Input.ReferralNote" class="form-label fw-semibold">@T.Pick("ملاحظة التحويل المحدثة", "Updated Clinical Referral Note")</label>
+                <textarea asp-for="Input.ReferralNote" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Input.ReferralNote" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <h2 class="h6 fw-bold text-primary mb-2">@T.Pick("اختيار البيانات المشاركة", "Shared Patient Data Selection")</h2>
+        <div class="row g-2 mb-4 small">
+            <div class="col-sm-6"><div class="form-check"><input asp-for="Input.ShareAllergies" class="form-check-input" /><label asp-for="Input.ShareAllergies" class="form-check-label">@T.Pick("الحساسيات", "Allergies")</label></div></div>
+            <div class="col-sm-6"><div class="form-check"><input asp-for="Input.ShareConditions" class="form-check-input" /><label asp-for="Input.ShareConditions" class="form-check-label">@T.Pick("الأمراض المزمنة", "Chronic Conditions")</label></div></div>
+            <div class="col-sm-6"><div class="form-check"><input asp-for="Input.ShareMedications" class="form-check-input" /><label asp-for="Input.ShareMedications" class="form-check-label">@T.Pick("الأدوية الحالية", "Current Medications")</label></div></div>
+            <div class="col-sm-6"><div class="form-check"><input asp-for="Input.ShareSurgeries" class="form-check-input" /><label asp-for="Input.ShareSurgeries" class="form-check-label">@T.Pick("العمليات السابقة", "Previous Surgeries")</label></div></div>
+            <div class="col-sm-6"><div class="form-check"><input asp-for="Input.ShareGeneralNotes" class="form-check-input" /><label asp-for="Input.ShareGeneralNotes" class="form-check-label">@T.Pick("الملاحظات العامة", "General Medical Notes")</label></div></div>
+            <div class="col-sm-6"><div class="form-check"><input asp-for="Input.ShareRecentEncounters" class="form-check-input" /><label asp-for="Input.ShareRecentEncounters" class="form-check-label">@T.Pick("الزيارات الحديثة", "Recent Encounters")</label></div></div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary" data-confirm="@T.Pick($"إعادة إرسال التحويل كمحاولة رقم {Model.Referral.AttemptNumber + 1}؟", $"Resubmit referral as Attempt #{Model.Referral.AttemptNumber + 1}?")">
+                @T.Pick($"إعادة الإرسال (محاولة #{Model.Referral.AttemptNumber + 1})", $"Resubmit as Attempt #{Model.Referral.AttemptNumber + 1}")
+            </button>
+            <a asp-page="/Referrals/Details" asp-route-id="@Model.Referral.Id" class="btn btn-outline-secondary">@T.Pick("إلغاء", "Cancel")</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,141 @@
+@page
+@model MediLink.Pages.Reports.IndexModel
+@{
+    ViewData["Title"] = T.Pick("التقارير والإحصائيات", "Reports");
+}
+
+<div class="alert alert-secondary small py-2 mb-3">
+    @T.Pick("إحصائيات تشغيلية مجمعة من بيانات تجريبية فقط دون عرض أي تفاصيل سريرية فردية.", "Aggregate synthetic operational metrics only. No individual clinical details are displayed.")
+</div>
+
+<div class="ml-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label asp-for="HospitalFilterId" class="form-label small fw-semibold mb-1">@T.Pick("تصفية حسب المستشفى", "Hospital Filter")</label>
+            <select asp-for="HospitalFilterId" class="form-select form-select-sm">
+                <option value="">@T.Pick("كلا المستشفيين الافتراضيين", "Both Virtual Hospitals")</option>
+                @foreach (var h in Model.Hospitals)
+                {
+                    <option value="@h.Id">@h.Name (@h.Code)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="FromDate" class="form-label small fw-semibold mb-1">@T.Pick("من تاريخ", "From Date")</label>
+            <input asp-for="FromDate" type="date" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-3">
+            <label asp-for="ToDate" class="form-label small fw-semibold mb-1">@T.Pick("إلى تاريخ", "To Date")</label>
+            <input asp-for="ToDate" type="date" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-sm btn-primary w-100">@T.Pick("تشغيل التقرير", "Run Report")</button>
+            <a asp-page="/Reports/Index" class="btn btn-sm btn-outline-secondary">@T.Pick("ضبط", "Reset")</a>
+        </div>
+    </form>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="ml-stat-card">
+            <div class="ml-stat-label">@T.Pick("المرضى التجريبيون ضمن النطاق", "Synthetic Patients in Scope")</div>
+            <div class="ml-stat-value">@Model.TotalPatients</div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="ml-stat-card">
+            <div class="ml-stat-label">@T.Pick("التحويلات ضمن النطاق", "Referrals in Scope")</div>
+            <div class="ml-stat-value">@Model.TotalReferrals</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="ml-card p-3 h-100">
+            <h2 class="h6 fw-bold text-primary mb-3">@T.Pick("أعداد التحويلات حسب الحالة", "Referral Counts by Status")</h2>
+            @foreach (var kvp in Model.ReferralsByStatus)
+            {
+                var pct = Model.TotalReferrals > 0 ? (int)Math.Round(kvp.Value * 100.0 / Model.TotalReferrals) : 0;
+                <div class="mb-2 small">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="badge badge-status-@kvp.Key">@T.ReferralStatusLabel(kvp.Key)</span>
+                        <strong>@kvp.Value (@pct%)</strong>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-primary" style="width: @pct%"></div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="ml-card p-3 h-100">
+            <h2 class="h6 fw-bold text-primary mb-3">@T.Pick("أعداد التحويلات حسب الأولوية", "Referral Counts by Urgency")</h2>
+            @foreach (var kvp in Model.ReferralsByUrgency)
+            {
+                var pct = Model.TotalReferrals > 0 ? (int)Math.Round(kvp.Value * 100.0 / Model.TotalReferrals) : 0;
+                <div class="mb-2 small">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="badge badge-urgency-@kvp.Key">@T.UrgencyLabel(kvp.Key)</span>
+                        <strong>@kvp.Value (@pct%)</strong>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-info" style="width: @pct%"></div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="ml-card p-3 h-100">
+            <h2 class="h6 fw-bold text-primary mb-3">@T.Pick("المرضى حسب المستشفى الافتراضي", "Patients by Virtual Hospital")</h2>
+            <table class="table table-sm small mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>@T.Pick("المستشفى", "Hospital")</th>
+                        <th>@T.Pick("الرمز", "Code")</th>
+                        <th class="text-end">@T.Pick("عدد المرضى", "Registered Patients")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var kvp in Model.PatientsByHospital)
+                    {
+                        <tr>
+                            <td>@kvp.Key.Name</td>
+                            <td class="ltr-inline">@kvp.Key.Code</td>
+                            <td class="text-end fw-bold">@kvp.Value</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="ml-card p-3 h-100">
+            <h2 class="h6 fw-bold text-primary mb-3">@T.Pick("التحويلات حسب المستشفى", "Referrals by Virtual Hospital")</h2>
+            <table class="table table-sm small mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>@T.Pick("المستشفى", "Hospital")</th>
+                        <th class="text-end">@T.Pick("صادرة", "Outgoing")</th>
+                        <th class="text-end">@T.Pick("واردة", "Incoming")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.ReferralsByHospital)
+                    {
+                        <tr>
+                            <td>@row.HospitalName (<span class="ltr-inline">@row.Code</span>)</td>
+                            <td class="text-end fw-semibold">@row.OutgoingCount</td>
+                            <td class="text-end fw-semibold">@row.IncomingCount</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

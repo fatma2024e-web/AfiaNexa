@@ -1,0 +1,133 @@
+@page
+@model MediLink.Pages.Patients.CreateModel
+@{
+    ViewData["Title"] = T.Pick("تسجيل مريض تجريبي", "Register Synthetic Patient");
+}
+
+<div class="mb-3">
+    <a asp-page="/Patients/Index" class="btn btn-outline-secondary btn-sm">&larr; @T.Pick("العودة إلى المرضى", "Back to Patients")</a>
+</div>
+
+<div class="ml-card p-4" style="max-width: 820px;">
+    <div class="alert alert-info small py-2 mb-3">
+        @T.Pick("التسجيل في:", "Registering at:") <strong>@Model.Staff?.Hospital.Name</strong>.
+        @T.Pick("استخدم بيانات افتراضية فقط. سيتم توليد رمز QR مبهم وعشوائي تلقائياً.", "Use synthetic data only. An opaque emergency QR token will be generated automatically.")
+    </div>
+
+    <form method="post" data-loading-form>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+        <h2 class="h6 fw-bold text-primary mb-3">@T.Pick("البيانات الشخصية والتعريفية", "Demographics & Contact")</h2>
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <label asp-for="Input.FirstName" class="form-label fw-semibold">@T.Pick("الاسم الأول", "First Name")</label>
+                <input asp-for="Input.FirstName" class="form-control" />
+                <span asp-validation-for="Input.FirstName" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Input.LastName" class="form-label fw-semibold">@T.Pick("اسم العائلة", "Last Name")</label>
+                <input asp-for="Input.LastName" class="form-control" />
+                <span asp-validation-for="Input.LastName" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Input.SyntheticIdentityNumber" class="form-label fw-semibold">
+                    @T.Pick("رمز تعريفي تجريبي (ليس رقماً قومياً)", "Synthetic Demo Identifier (Not a National ID)")
+                </label>
+                <input asp-for="Input.SyntheticIdentityNumber" class="form-control ltr-inline text-start" dir="ltr" placeholder="SJ-1009" />
+                <div class="form-text">
+                    @T.Pick("رمز تعريفي تجريبي فقط للبحث بين المستشفيين الافتراضيين (مثل SJ-1009 أو HV-2009). يمنع إدخال رقم قومي حقيقي مكون من 14 رقماً.", "Synthetic demo identifier only (e.g. SJ-1009 or HV-2009). Real 14-digit national IDs are rejected.")
+                </div>
+                <span asp-validation-for="Input.SyntheticIdentityNumber" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Input.DateOfBirth" class="form-label fw-semibold">@T.Pick("تاريخ الميلاد", "Date of Birth")</label>
+                <input asp-for="Input.DateOfBirth" class="form-control" />
+                <span asp-validation-for="Input.DateOfBirth" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Input.Gender" class="form-label fw-semibold">@T.Pick("النوع", "Gender")</label>
+                <select asp-for="Input.Gender" class="form-select">
+                    <option value="Female">@T.Pick("أنثى", "Female")</option>
+                    <option value="Male">@T.Pick("ذكر", "Male")</option>
+                    <option value="Other">@T.Pick("أخرى", "Other")</option>
+                </select>
+                <span asp-validation-for="Input.Gender" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Input.BloodType" class="form-label fw-semibold">@T.Pick("فصيلة الدم (اختياري)", "Blood Type (Optional)")</label>
+                <select asp-for="Input.BloodType" class="form-select ltr-inline">
+                    <option value="">@T.Pick("غير مسجل", "Not recorded")</option>
+                    <option>O+</option><option>O-</option>
+                    <option>A+</option><option>A-</option>
+                    <option>B+</option><option>B-</option>
+                    <option>AB+</option><option>AB-</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Input.Phone" class="form-label fw-semibold">@T.Pick("رقم الهاتف (تجريبي)", "Phone (Synthetic)")</label>
+                <input asp-for="Input.Phone" class="form-control ltr-inline text-start" dir="ltr" placeholder="(555) 010-1234" />
+                <span asp-validation-for="Input.Phone" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Input.Email" class="form-label fw-semibold">@T.Pick("البريد الإلكتروني (اختياري)", "Email (Optional)")</label>
+                <input asp-for="Input.Email" class="form-control ltr-inline text-start" dir="ltr" placeholder="patient@synthetic.local" />
+                <span asp-validation-for="Input.Email" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Input.Address" class="form-label fw-semibold">@T.Pick("العنوان الافتراضي", "Synthetic Address")</label>
+                <input asp-for="Input.Address" class="form-control" />
+                <span asp-validation-for="Input.Address" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <h2 class="h6 fw-bold text-primary mb-3">@T.Pick("جهة اتصال الطوارئ والملاحظات", "Emergency Contact & Notes")</h2>
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <label asp-for="Input.EmergencyContactName" class="form-label fw-semibold">@T.Pick("اسم جهة اتصال الطوارئ", "Emergency Contact Name")</label>
+                <input asp-for="Input.EmergencyContactName" class="form-control" />
+                <span asp-validation-for="Input.EmergencyContactName" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Input.EmergencyContactPhone" class="form-label fw-semibold">@T.Pick("هاتف الطوارئ", "Emergency Contact Phone")</label>
+                <input asp-for="Input.EmergencyContactPhone" class="form-control ltr-inline text-start" dir="ltr" />
+                <span asp-validation-for="Input.EmergencyContactPhone" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Input.GeneralNotes" class="form-label fw-semibold">@T.Pick("ملاحظات مبدئية (اختياري)", "Initial Notes (Optional)")</label>
+                <textarea asp-for="Input.GeneralNotes" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Input.GeneralNotes" class="text-danger small"></span>
+            </div>
+        </div>
+
+        @if (Model.PotentialDuplicates.Count > 0)
+        {
+            <div class="alert alert-warning small mb-3">
+                <div class="fw-bold mb-1">@T.Pick("تنبيه: سجلات مرضى مشابهة محتملة", "Potential Duplicate Patient Records Detected")</div>
+                <ul class="mb-2">
+                    @foreach (var dup in Model.PotentialDuplicates)
+                    {
+                        <li>
+                            <strong class="ltr-inline">@dup.PatientIdentifier</strong> &mdash; @dup.FullName
+                            (<span class="ltr-inline">@dup.DateOfBirth.ToString("yyyy-MM-dd")</span>, @dup.Hospital?.Code)
+                        </li>
+                    }
+                </ul>
+                <div class="form-check">
+                    <input asp-for="ConfirmNotDuplicate" class="form-check-input" />
+                    <label asp-for="ConfirmNotDuplicate" class="form-check-label fw-semibold">
+                        @T.Pick("تحققت من السجلات أعلاه وأؤكد أن هذا مريض مختلف وليس سجلاً مكرراً.", "I reviewed the existing record(s) above and confirm this is a distinct synthetic patient.")
+                    </label>
+                </div>
+            </div>
+        }
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">@T.Pick("حفظ وتسجيل المريض", "Register Patient")</button>
+            <a asp-page="/Patients/Index" class="btn btn-outline-secondary">@T.Pick("إلغاء", "Cancel")</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,23 @@
+﻿@page
+@model ErrorModel
+@{
+    ViewData["Title"] = T.Pick("تعذر إتمام الطلب", "Request Error");
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="ml-card p-4 border-danger border-opacity-50">
+            <h1 class="h5 fw-bold text-danger mb-2">@T.Pick("حدث خطأ غير متوقع", "An Unexpected Error Occurred")</h1>
+            <p class="small text-muted mb-3">
+                @T.Pick("تعذر إتمام الطلب حالياً. لم يتم عرض أي تفاصيل تقنية حمايةً للنظام. يمكنك العودة للصفحة الرئيسية أو إعادة المحاولة.", "Your request could not be completed right now. Technical details are hidden to protect system security. You can return to the dashboard and try again.")
+            </p>
+            @if (Model.ShowRequestId)
+            {
+                <p class="small text-muted mb-3">
+                    <strong>@T.Pick("مرجع الطلب:", "Request ID:")</strong> <code class="ltr-inline">@Model.RequestId</code>
+                </p>
+            }
+            <a asp-page="/Index" class="btn btn-primary btn-sm">@T.Pick("العودة إلى الرئيسية", "Return to Dashboard")</a>
+        </div>
+    </div>
+</div>

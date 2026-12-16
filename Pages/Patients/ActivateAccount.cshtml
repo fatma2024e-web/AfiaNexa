@@ -1,0 +1,134 @@
+@page "{id:guid}"
+@model MediLink.Pages.Patients.ActivateAccountModel
+@{
+    ViewData["Title"] = T.Pick($"تفعيل حساب بوابة المريض · {Model.Patient.PatientIdentifier}", $"Patient Portal Account · {Model.Patient.PatientIdentifier}");
+}
+
+<div class="d-flex gap-2 mb-3">
+    @if (Model.Staff.IsHospitalAdmin)
+    {
+        <a asp-page="/Admin/PatientAccounts" class="btn btn-outline-secondary btn-sm">&larr; @T.Pick("العودة لحسابات المرضى", "Back to Patient Accounts")</a>
+    }
+    else
+    {
+        <a asp-page="/Patients/Details" asp-route-id="@Model.Patient.Id" class="btn btn-outline-secondary btn-sm">&larr; @T.Pick("العودة لملف المريض", "Back to Patient Profile")</a>
+    }
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="ml-card p-3 h-100">
+            <h2 class="h6 fw-bold text-primary mb-3">@T.Pick("ملخص التحقق من الهوية (غير سريري)", "Non-Clinical Identity Verification Summary")</h2>
+            <dl class="row small mb-0">
+                <dt class="col-sm-5 text-muted">@T.Pick("معرّف المريض", "Patient ID")</dt>
+                <dd class="col-sm-7 fw-semibold ltr-inline">@Model.Patient.PatientIdentifier</dd>
+
+                <dt class="col-sm-5 text-muted">@T.Pick("الاسم الكامل", "Full Name")</dt>
+                <dd class="col-sm-7 fw-semibold">@Model.Patient.FullName</dd>
+
+                <dt class="col-sm-5 text-muted">@T.Pick("تاريخ الميلاد", "Date of Birth")</dt>
+                <dd class="col-sm-7 ltr-inline">@Model.Patient.DateOfBirth.ToString("yyyy-MM-dd")</dd>
+
+                <dt class="col-sm-5 text-muted">@T.Pick("الهاتف", "Phone")</dt>
+                <dd class="col-sm-7 ltr-inline">@Model.Patient.Phone</dd>
+
+                <dt class="col-sm-5 text-muted">@T.Pick("رمز تعريفي تجريبي (مقنّع)", "Demo ID (Masked)")</dt>
+                <dd class="col-sm-7"><code class="ltr-inline">@IdentityMaskingHelper.Mask(Model.Patient.SyntheticIdentityNumber)</code></dd>
+
+                <dt class="col-sm-5 text-muted">@T.Pick("المستشفى", "Hospital")</dt>
+                <dd class="col-sm-7">@Model.Patient.Hospital?.Name</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="ml-card p-4">
+            @if (Model.Patient.LinkedUser is null)
+            {
+                <h2 class="h6 fw-bold text-primary mb-2">@T.Pick("تفعيل حساب بوابة المريض المرتبط", "Activate Linked Patient Account")</h2>
+                <p class="small text-muted mb-3">
+                    @T.Pick("لا يُسمح بالتسجيل الذاتي للمريض. تحقق من هوية المريض أولاً ثم فعّل حسابه المرتبط (بدون رسائل SMS أو بريد خارجي).", "Patient self-registration is disabled. Verify the patient's identity before activating their linked portal account (no external SMS/email integration).")
+                </p>
+
+                <form method="post" asp-page-handler="Activate" asp-route-id="@Model.Patient.Id" data-loading-form>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="ActivateInput.VerificationMethod" class="form-label fw-semibold">@T.Pick("طريقة التحقق", "Verification Method")</label>
+                        <select asp-for="ActivateInput.VerificationMethod" class="form-select">
+                            <option value="تحقق حضوري من تاريخ الميلاد والرمز التجريبي">@T.Pick("تحقق حضوري من تاريخ الميلاد والرمز التجريبي", "In-person DOB and synthetic ID check")</option>
+                            <option value="تحقق من ملف الاستقبال بمكتب المستشفى">@T.Pick("تحقق من ملف الاستقبال بمكتب المستشفى", "Hospital intake desk file verification")</option>
+                            <option value="أخرى">@T.Pick("أخرى", "Other")</option>
+                        </select>
+                        <span asp-validation-for="ActivateInput.VerificationMethod" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ActivateInput.Email" class="form-label fw-semibold">@T.Pick("بريد الدخول لبوابة المريض", "Patient Portal Sign-In Email")</label>
+                    <input asp-for="ActivateInput.Email" class="form-control ltr-inline text-start" dir="ltr" autocomplete="email" required />
+                        <span asp-validation-for="ActivateInput.Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ActivateInput.TemporaryPassword" class="form-label fw-semibold">@T.Pick("كلمة المرور المؤقتة", "Initial Temporary Password")</label>
+                    <input asp-for="ActivateInput.TemporaryPassword" type="password" class="form-control ltr-inline text-start" dir="ltr" autocomplete="new-password" required />
+                        <div class="form-text">@T.Pick("١٠ أحرف على الأقل تشمل حرفاً كبيراً وصغيراً ورقماً ورمزاً.", "Minimum 10 characters with uppercase, lowercase, digit, and symbol.")</div>
+                        <span asp-validation-for="ActivateInput.TemporaryPassword" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input asp-for="ActivateInput.IdentityVerified" class="form-check-input" required />
+                        <label asp-for="ActivateInput.IdentityVerified" class="form-check-label fw-semibold">
+                            @T.Pick("أقر بالتحقق من هوية المريض وفق إجراءات المستشفى قبل التفعيل.", "I confirm this patient's identity has been verified per facility protocol.")
+                        </label>
+                        <span asp-validation-for="ActivateInput.IdentityVerified" class="text-danger small d-block"></span>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input asp-for="ActivateInput.TemporaryPasswordHandedToPatient" class="form-check-input" required />
+                        <label asp-for="ActivateInput.TemporaryPasswordHandedToPatient" class="form-check-label fw-semibold">
+                            @T.Pick("أؤكد أنني سلّمت كلمة المرور المؤقتة للمريض بطريقة آمنة، وأرشدته لتغييرها من بوابته.", "I confirm that I securely gave the temporary password to the patient and showed them how to change it in the portal.")
+                        </label>
+                        <span asp-validation-for="ActivateInput.TemporaryPasswordHandedToPatient" class="text-danger small d-block"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary"
+                            data-confirm="@T.Pick($"تفعيل وربط حساب بوابة المريض للملف {Model.Patient.PatientIdentifier}؟", $"Activate linked portal account for {Model.Patient.PatientIdentifier}?")">
+                        @T.Pick("التحقق وتفعيل حساب المريض", "Verify & Activate Patient Account")
+                    </button>
+                </form>
+            }
+            else
+            {
+                <h2 class="h6 fw-bold text-primary mb-3">@T.Pick("إدارة حساب بوابة المريض المرتبط", "Manage Linked Patient Portal Account")</h2>
+                <div class="alert @(Model.Patient.LinkedUser.IsActive ? "alert-success" : "alert-secondary") small py-2">
+                    <strong>@T.Pick("حالة الحساب:", "Status:")</strong> @(Model.Patient.LinkedUser.IsActive ? T.Pick("نشط", "Active") : T.Pick("معطّل", "Deactivated"))
+                    &middot; <strong>@T.Pick("بريد الدخول:", "Login Email:")</strong> <span class="ltr-inline">@Model.Patient.LinkedUser.Email</span>
+                    @if (Model.Patient.AccountActivatedAtUtc.HasValue)
+                    {
+                        <div>@T.Pick("تاريخ التفعيل:", "Activated (UTC):") <span class="ltr-inline">@Model.Patient.AccountActivatedAtUtc.Value.ToString("yyyy-MM-dd HH:mm")</span></div>
+                    }
+                </div>
+
+                <form method="post" asp-page-handler="ToggleStatus" asp-route-id="@Model.Patient.Id" class="mb-4 pb-3 border-bottom" data-loading-form>
+                    <button type="submit" class="btn @(Model.Patient.LinkedUser.IsActive ? "btn-outline-danger" : "btn-success") btn-sm"
+                            data-confirm="@T.Pick("تأكيد تغيير حالة تفعيل حساب المريض؟", "Confirm toggling patient portal access?")">
+                        @(Model.Patient.LinkedUser.IsActive ? T.Pick("تعطيل دخول البوابة", "Deactivate Portal Access") : T.Pick("إعادة تفعيل البوابة", "Reactivate Portal Access"))
+                    </button>
+                </form>
+
+                <form method="post" asp-page-handler="ResetPassword" asp-route-id="@Model.Patient.Id" data-loading-form>
+                    <label asp-for="NewTemporaryPassword" class="form-label small fw-semibold">@T.Pick("تعيين كلمة مرور مؤقتة جديدة", "Set New Temporary Password")</label>
+                    <div class="input-group input-group-sm" style="max-width: 420px;">
+                        <input asp-for="NewTemporaryPassword" type="password" class="form-control ltr-inline text-start" dir="ltr" placeholder="Min 10 chars with digit & symbol" required />
+                        <button type="submit" class="btn btn-outline-primary">@T.Pick("تحديث كلمة المرور", "Reset Password")</button>
+                    </div>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

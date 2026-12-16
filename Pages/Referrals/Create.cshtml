@@ -1,0 +1,215 @@
+@page
+@model MediLink.Pages.Referrals.CreateModel
+@{
+    ViewData["Title"] = T.Pick("إنشاء تحويل بين المستشفيين", "Create Cross-Hospital Referral");
+}
+
+<div class="mb-3">
+    <a asp-page="/Referrals/Index" class="btn btn-outline-secondary btn-sm">&larr; @T.Pick("العودة للتحويلات", "Back to Referrals")</a>
+</div>
+
+<datalist id="specialtyOptions">
+    <option value="Cardiology" />
+    <option value="Neurology" />
+    <option value="Oncology" />
+    <option value="Pulmonology" />
+    <option value="Nephrology" />
+    <option value="Orthopedics" />
+    <option value="General Surgery" />
+    <option value="Pediatrics" />
+    <option value="Psychiatry" />
+    <option value="Rehabilitation" />
+    <option value="Emergency Medicine" />
+    <option value="Internal Medicine" />
+    <option value="أخرى" />
+</datalist>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="ml-card p-4">
+            <form method="post" data-loading-form>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="Input.PatientId" class="form-label fw-semibold">@T.Pick("المريض", "Patient")</label>
+                        <select asp-for="Input.PatientId" class="form-select">
+                            @foreach (var p in Model.FacilityPatients)
+                            {
+                                <option value="@p.Id">@p.PatientIdentifier &mdash; @p.FullName</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Input.PatientId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Input.ToHospitalId" class="form-label fw-semibold">@T.Pick("المستشفى المستقبل الافتراضي", "Destination Virtual Hospital")</label>
+                        <select asp-for="Input.ToHospitalId" class="form-select" id="Input_ToHospitalId">
+                            @foreach (var h in Model.DestinationHospitals)
+                            {
+                                <option value="@h.Id">@h.Name (@h.Code)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Input.ToHospitalId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Input.RequiredSpecialty" class="form-label fw-semibold">@T.Pick("التخصص المطلوب", "Required Specialty")</label>
+                        <input asp-for="Input.RequiredSpecialty" class="form-control ltr-inline text-start" list="specialtyOptions" id="Input_RequiredSpecialty" placeholder="Pulmonology, Oncology, Cardiology..." />
+                        <span asp-validation-for="Input.RequiredSpecialty" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Input.Urgency" class="form-label fw-semibold">@T.Pick("درجة الأولوية", "Urgency")</label>
+                        <select asp-for="Input.Urgency" class="form-select">
+                            @foreach (var u in Enum.GetValues<ReferralUrgency>())
+                            {
+                                <option value="@u">@T.UrgencyLabel(u)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Input.Reason" class="form-label fw-semibold">@T.Pick("سبب التحويل", "Referral Reason")</label>
+                        <textarea asp-for="Input.Reason" id="RefReasonInput" class="form-control" rows="2" placeholder="@T.Pick("مثال: تقييم تخصصي لوظائف الكلى أو متابعة أمراض صدرية", "Reason for cross-hospital referral")"></textarea>
+                        <div class="d-flex flex-wrap gap-1 mt-1">
+                            <button type="button" class="btn btn-outline-secondary ml-quick-chip" data-insert-target="RefReasonInput" data-insert-text="تقييم تخصصي عاجل في أمراض الصدر والرئة">صدرية</button>
+                            <button type="button" class="btn btn-outline-secondary ml-quick-chip" data-insert-target="RefReasonInput" data-insert-text="استشارة تخصصية لأمراض القلب والشرايين">قلب</button>
+                            <button type="button" class="btn btn-outline-secondary ml-quick-chip" data-insert-target="RefReasonInput" data-insert-text="تقييم وظائف الكلى في مركز تخصصي">كلى</button>
+                        </div>
+                        <span asp-validation-for="Input.Reason" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Input.ReferralNote" class="form-label fw-semibold">@T.Pick("ملاحظة التحويل السريرية", "Clinical Referral Note")</label>
+                        <textarea asp-for="Input.ReferralNote" id="RefNoteInput" class="form-control" rows="3" placeholder="@T.Pick("ملخص الحالة السريرية للمستشفى المستقبل", "Relevant clinical handoff context")"></textarea>
+                        <div class="d-flex flex-wrap gap-1 mt-1">
+                            <button type="button" class="btn btn-outline-secondary ml-quick-chip" data-insert-target="RefNoteInput" data-insert-text="يرجى مراجعة الحساسيات الدوائية والأدوية الحالية المرفقة.">مراجعة الحساسيات والأدوية</button>
+                        </div>
+                        <span asp-validation-for="Input.ReferralNote" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <!-- Assistive AI Smart Referral Suggestion -->
+                <div class="ml-ai-box mb-4">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                        <div>
+                            <span class="badge bg-info text-dark me-1">@T.Pick("ذكاء اصطناعي مساعد", "Assistive AI")</span>
+                            <strong class="small">@T.Pick("اقتراح التخصص والمستشفى الذكي", "Smart Referral Suggestion")</strong>
+                        </div>
+                        <button type="submit" asp-page-handler="Suggest" formnovalidate class="btn btn-sm btn-outline-primary">
+                            @T.Pick("اقتراح التخصص والمستشفى", "Suggest Specialty & Hospital")
+                        </button>
+                    </div>
+                    <div class="ml-ai-disclaimer small mb-2">@AssistiveAiService.GetDisclaimer(T.IsArabic)</div>
+
+                    @if (Model.Suggestion is not null)
+                    {
+                        <div class="bg-white border rounded p-3 small">
+                            <div class="fw-bold mb-1">
+                                @T.Pick("الاقتراح:", "Suggestion:") <span class="ltr-inline">@(Model.Suggestion.SuggestedSpecialty ?? T.Pick("اختيار يدوي", "Manual"))</span>
+                                @if (!string.IsNullOrWhiteSpace(Model.Suggestion.SuggestedHospitalName))
+                                {
+                                    <span>&larr; @Model.Suggestion.SuggestedHospitalName</span>
+                                }
+                            </div>
+                            <ul class="mb-2">
+                                @foreach (var r in Model.Suggestion.Reasons)
+                                {
+                                    <li>@r</li>
+                                }
+                            </ul>
+                            @if (Model.Suggestion.SuggestedHospitalId.HasValue && !string.IsNullOrWhiteSpace(Model.Suggestion.SuggestedSpecialty))
+                            {
+                                <button type="button" class="btn btn-sm btn-success" id="applySuggestionBtn"
+                                        data-hospital="@Model.Suggestion.SuggestedHospitalId"
+                                        data-specialty="@Model.Suggestion.SuggestedSpecialty">
+                                    @T.Pick("تطبيق الاقتراح على النموذج (باختيار الطبيب)", "Apply Suggestion to Form")
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <h2 class="h6 fw-bold text-primary mb-2">@T.Pick("اختر بيانات المريض المسموح بمشاركتها", "Select Permitted Patient Information to Share")</h2>
+                <p class="small text-muted mb-2">
+                    @T.Pick("جميع الفئات الاختيارية غير محددة افتراضياً؛ اختاري الفئات اللازمة يدوياً. سيطلع موظف استقبال التحويلات على الفئات المحددة أدناه فقط.", "All optional categories start unchecked; select only what is clinically needed. Receiving Hospital Staff will ONLY see the categories checked below.")
+                </p>
+                <div class="alert alert-warning small py-2 mb-3">
+                    <strong>@T.Pick("إفصاح الملاحظات السريرية:", "Clinical Note Disclosure:")</strong>
+                    @T.Pick("سيتم إرسال سبب التحويل وملاحظة التحويل السريرية المكتوبة أعلاه مباشرة إلى المستشفى المستقبل؛ تأكدي من عدم إدراج تفاصيل غير ضرورية فيهما.", "The Referral Reason and Clinical Referral Note entered above are always shared with the receiving hospital.")
+                </div>
+
+                <div class="row g-2 mb-3 small">
+                    <div class="col-sm-6"><div class="form-check"><input asp-for="Input.ShareAllergies" class="form-check-input" /><label asp-for="Input.ShareAllergies" class="form-check-label">@T.Pick("الحساسيات", "Allergies")</label></div></div>
+                    <div class="col-sm-6"><div class="form-check"><input asp-for="Input.ShareConditions" class="form-check-input" /><label asp-for="Input.ShareConditions" class="form-check-label">@T.Pick("الأمراض المزمنة", "Chronic Conditions")</label></div></div>
+                    <div class="col-sm-6"><div class="form-check"><input asp-for="Input.ShareMedications" class="form-check-input" /><label asp-for="Input.ShareMedications" class="form-check-label">@T.Pick("الأدوية الحالية", "Current Medications")</label></div></div>
+                    <div class="col-sm-6"><div class="form-check"><input asp-for="Input.ShareSurgeries" class="form-check-input" /><label asp-for="Input.ShareSurgeries" class="form-check-label">@T.Pick("العمليات السابقة", "Previous Surgeries")</label></div></div>
+                    <div class="col-sm-6"><div class="form-check"><input asp-for="Input.ShareGeneralNotes" class="form-check-input" /><label asp-for="Input.ShareGeneralNotes" class="form-check-label">@T.Pick("الملاحظات العامة", "General Medical Notes")</label></div></div>
+                    <div class="col-sm-6"><div class="form-check"><input asp-for="Input.ShareRecentEncounters" class="form-check-input" /><label asp-for="Input.ShareRecentEncounters" class="form-check-label">@T.Pick("الزيارات الحديثة", "Recent Encounters")</label></div></div>
+                </div>
+
+                @if (Model.SharePreview is not null)
+                {
+                    var prev = Model.SharePreview;
+                    <div class="border border-primary rounded bg-light p-3 small mb-4">
+                        <div class="fw-bold text-primary mb-2">@T.Pick("معاينة البيانات التي سيتم إرسالها", "Preview of Data That Will Be Shared")</div>
+                        <div><strong>@T.Pick("المريض:", "Patient:")</strong> <span class="ltr-inline">@prev.PatientReference</span> &rarr; <strong>@prev.DestinationHospitalName</strong></div>
+                        <div><strong>@T.Pick("الفئات المختارة:", "Selected Categories:")</strong> <span class="ltr-inline">@string.Join(", ", prev.SelectedCategories)</span></div>
+                        <hr class="my-2" />
+                        <div><strong>@T.Pick("الحساسيات:", "Allergies:")</strong> @prev.AllergiesPreview</div>
+                        <div><strong>@T.Pick("الأمراض المزمنة:", "Conditions:")</strong> @prev.ConditionsPreview</div>
+                        <div><strong>@T.Pick("الأدوية:", "Medications:")</strong> @prev.MedicationsPreview</div>
+                        <div><strong>@T.Pick("العمليات:", "Surgeries:")</strong> @prev.SurgeriesPreview</div>
+                        <div><strong>@T.Pick("الملاحظات العامة:", "General Notes:")</strong> @prev.GeneralNotesPreview</div>
+                        <div><strong>@T.Pick("الزيارات الحديثة:", "Recent Encounters:")</strong> @prev.EncountersPreview</div>
+                        <div class="text-warning-emphasis mt-2"><strong>@T.Pick("الملاحظات:", "Notes:")</strong> @prev.ClinicalNotesDisclosure</div>
+                    </div>
+                }
+
+                <div class="d-flex gap-2 flex-wrap">
+                    <button type="submit" asp-page-handler="Preview" formnovalidate class="btn btn-outline-primary">
+                        @T.Pick("معاينة البيانات المشاركة قبل الإرسال", "Preview Shared Information")
+                    </button>
+                    <button type="submit" asp-page-handler="Create" class="btn btn-primary"
+                            data-confirm="@T.Pick("هل تريد إرسال هذا التحويل إلى المستشفى الافتراضي المستقبل؟", "Submit this referral to the destination virtual hospital?")">
+                        @T.Pick("إرسال التحويل", "Submit Referral")
+                    </button>
+                    <a asp-page="/Referrals/Index" class="btn btn-outline-secondary">@T.Pick("إلغاء", "Cancel")</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="ml-card p-3">
+            <h2 class="h6 fw-bold text-primary mb-2">@T.Pick("الخدمات المهيأة في المستشفى الشريك", "Configured Services at Partner Hospital")</h2>
+            @foreach (var h in Model.DestinationHospitals)
+            {
+                <div class="mb-3">
+                    <div class="fw-semibold small">@h.Name (<span class="ltr-inline">@h.Code</span>)</div>
+                    <div class="text-muted small mb-1">@h.FacilityType</div>
+                    <div class="d-flex flex-wrap gap-1">
+                        @foreach (var svc in h.GetServiceList())
+                        {
+                            <span class="badge bg-light text-dark border ltr-inline">@svc</span>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const applyBtn = document.getElementById("applySuggestionBtn");
+        if (applyBtn) {
+            applyBtn.addEventListener("click", () => {
+                document.getElementById("Input_ToHospitalId").value = applyBtn.dataset.hospital;
+                document.getElementById("Input_RequiredSpecialty").value = applyBtn.dataset.specialty;
+            });
+        }
+    </script>
+}

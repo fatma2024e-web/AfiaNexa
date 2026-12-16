@@ -1,0 +1,212 @@
+@page
+@model MediLink.Pages.Emergency.BreakGlassModel
+@{
+    ViewData["Title"] = T.Pick("وصول الطوارئ الاستثنائي (Break-Glass)", "Break-Glass Emergency Access");
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <a asp-page="/Emergency/Intake" class="btn btn-outline-secondary btn-sm">&larr; @T.Pick("العودة لاستقبال الطوارئ", "Back to Emergency Intake")</a>
+    <a asp-page="/Emergency/TemporaryCase" class="btn btn-outline-warning btn-sm">
+        @T.Pick("حالات الطوارئ المؤقتة", "Temporary Emergency Cases")
+    </a>
+</div>
+
+<div class="alert alert-danger small mb-4">
+    <strong>@T.Pick("ضوابط الوصول الاستثنائي للطوارئ (Break-Glass):", "Controlled Break-Glass Policy:")</strong>
+    @T.Pick("مخصص للأطباء فقط عند تعذر الوصول المعتاد أو الموافقة في الحالات الطارئة. يتطلب توثيق السبب السريري، ويمنح عرضاً محدوداً جداً (٣٠ دقيقة) للحد الأدنى من بيانات الطوارئ فقط، ويُراجع لاحقاً من مسؤول أمن المعلومات.", "Restricted to Doctors when normal access/consent is unavailable in urgent care. Requires a documented clinical reason, grants a 30-minute minimum-necessary summary only, and is audited for retrospective IT Security review.")
+</div>
+
+@if (Model.ActiveGrant is not null && Model.MinimumSummaryPatient is not null)
+{
+    var p = Model.MinimumSummaryPatient;
+    var g = Model.ActiveGrant;
+    var record = p.MedicalRecord;
+
+    <div class="ml-card p-4 border-danger border-2 mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <span class="badge bg-danger me-1">@T.Pick("جلسة Break-Glass نشطة", "Active Break-Glass Session")</span>
+                <strong class="ltr-inline">@g.AccessNumber</strong>
+            </div>
+            <div class="small text-muted">
+                @T.Pick("تنتهي في:", "Expires (UTC):") <strong class="ltr-inline">@g.ExpiresAtUtc.ToString("yyyy-MM-dd HH:mm")</strong>
+            </div>
+        </div>
+
+        <div class="bg-light rounded p-3 mb-3 small">
+            <div class="row g-2">
+                <div class="col-md-4"><span class="text-muted">@T.Pick("المريض:", "Patient:")</span> <strong class="ltr-inline">@p.PatientIdentifier</strong> &mdash; <strong>@p.FullName</strong></div>
+                <div class="col-md-4"><span class="text-muted">@T.Pick("المستشفى المصدر:", "Source Hospital:")</span> @p.Hospital?.Name (<span class="ltr-inline">@p.Hospital?.Code</span>)</div>
+                <div class="col-md-4"><span class="text-muted">@T.Pick("فصيلة الدم:", "Blood Type:")</span> <strong class="ltr-inline">@(record?.BloodType ?? T.Pick("غير مسجل", "Not recorded"))</strong></div>
+                <div class="col-12"><span class="text-muted">@T.Pick("السبب الموثق:", "Documented Reason:")</span> <strong>@g.Reason</strong></div>
+            </div>
+        </div>
+
+        <div class="row g-3 small">
+            <div class="col-md-4">
+                <div class="border border-danger border-opacity-50 rounded p-3 h-100">
+                    <h2 class="h6 fw-bold text-danger mb-2">@T.Pick("الحساسيات", "Allergies")</h2>
+                    @if (record is null || record.Allergies.Count == 0)
+                    {
+                        <span class="text-muted">@T.Pick("غير مسجل — يرجى التحقق سريرياً.", "None recorded — verify clinically.")</span>
+                    }
+                    else
+                    {
+                        <ul class="mb-0 ps-3">
+                            @foreach (var a in record.Allergies)
+                            {
+                                <li><strong class="ltr-inline">@a.Allergen</strong> (@T.SeverityLabel(a.Severity)) &mdash; <span class="ltr-inline">@(a.Reaction ?? "N/A")</span></li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="border rounded p-3 h-100">
+                    <h2 class="h6 fw-bold text-primary mb-2">@T.Pick("الأمراض المزمنة", "Chronic Conditions")</h2>
+                    @if (record is null || record.Conditions.Count == 0)
+                    {
+                        <span class="text-muted">@T.Pick("غير مسجل.", "None recorded.")</span>
+                    }
+                    else
+                    {
+                        <ul class="mb-0 ps-3">
+                            @foreach (var c in record.Conditions)
+                            {
+                                <li><strong class="ltr-inline">@c.ConditionName</strong> (@T.ConditionStatusLabel(c.Status))</li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="border rounded p-3 h-100">
+                    <h2 class="h6 fw-bold text-primary mb-2">@T.Pick("الأدوية الحالية النشطة", "Active Medications")</h2>
+                    @if (record is null || record.Medications.Count == 0)
+                    {
+                        <span class="text-muted">@T.Pick("غير مسجل.", "None recorded.")</span>
+                    }
+                    else
+                    {
+                        <ul class="mb-0 ps-3">
+                            @foreach (var m in record.Medications)
+                            {
+                                <li><strong class="ltr-inline">@m.MedicationName</strong> <span class="ltr-inline">@m.Dosage @m.Frequency</span></li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="ml-card p-4">
+            <h2 class="h6 fw-bold text-primary mb-3">@T.Pick("طلب وصول طوارئ استثنائي لمريض محدد", "Request Controlled Break-Glass Access")</h2>
+
+            <form method="post" asp-page-handler="Search" class="d-flex gap-2 mb-3">
+                <input asp-for="Query" class="form-control form-control-sm" placeholder="@T.Pick("ابحث بمعرف المريض ML-1001 أو الرمز التجريبي SJ-1001 أو الاسم...", "Search by ML-1001, synthetic ID, or name...")" />
+                <button type="submit" class="btn btn-outline-primary btn-sm text-nowrap">@T.Pick("بحث", "Search")</button>
+            </form>
+            <span asp-validation-for="Query" class="text-danger small d-block mb-2"></span>
+
+            @if (Model.SearchResults.Count > 0)
+            {
+                <form method="post" asp-page-handler="RequestAccess" data-loading-form>
+                    <input type="hidden" asp-for="Query" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">@T.Pick("اختر المريض المقصود (بيانات تعريفية فقط):", "Select Target Patient (Verification Fields Only):")</label>
+                        @foreach (var c in Model.SearchResults)
+                        {
+                            <label class="d-block border rounded p-2 mb-1 small bg-light">
+                                <input type="radio" asp-for="RequestInput.PatientId" value="@c.PatientId" class="form-check-input me-1" required />
+                                <strong>@c.FullName</strong> (<span class="ltr-inline">@c.PatientIdentifier</span>)
+                                &middot; DOB: <span class="ltr-inline">@c.DateOfBirth.ToString("yyyy-MM-dd")</span>
+                                &middot; ID: <code class="ltr-inline">@c.MaskedSyntheticId</code>
+                                &middot; <span class="badge bg-secondary">@c.HospitalCode</span>
+                            </label>
+                        }
+                        <span asp-validation-for="RequestInput.PatientId" class="text-danger small"></span>
+                    </div>
+
+                    @if (Model.OpenTempCases.Count > 0)
+                    {
+                        <div class="mb-3">
+                            <label asp-for="RequestInput.TemporaryEmergencyCaseId" class="form-label small fw-semibold">@T.Pick("ربط بطلب حالة طوارئ مؤقتة (اختياري)", "Link to Open Temporary Case (Optional)")</label>
+                            <select asp-for="RequestInput.TemporaryEmergencyCaseId" class="form-select form-select-sm">
+                                <option value="">@T.Pick("بدون ربط بحالة مؤقتة", "None")</option>
+                                @foreach (var tc in Model.OpenTempCases)
+                                {
+                                    <option value="@tc.Id">@tc.TempCaseNumber &mdash; @tc.ApproximateLabel</option>
+                                }
+                            </select>
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label asp-for="RequestInput.Reason" class="form-label small fw-semibold text-danger">@T.Pick("السبب السريري الموثق (مطلوب، ١٠ أحرف على الأقل)", "Documented Clinical Justification (Required, min 10 chars)")</label>
+                        <textarea asp-for="RequestInput.Reason" class="form-control form-control-sm" rows="2" placeholder="@T.Pick("مثال: مريض فاقد الوعي في قسم الطوارئ بدون QR ويحتاج التحقق الفوري من الحساسية الدوائية", "e.g. Unconscious ER patient without QR; urgent allergy and active medication verification needed")"></textarea>
+                        <span asp-validation-for="RequestInput.Reason" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input asp-for="RequestInput.ConfirmEmergencyNeed" class="form-check-input" />
+                        <label asp-for="RequestInput.ConfirmEmergencyNeed" class="form-check-label small fw-semibold">
+                            @T.Pick("أؤكد وجود حاجة سريرية طارئة حقيقية، وأعلم أن هذا الوصول محدود ومسجل للمراجعة الأمنية.", "I confirm an active emergency clinical need and acknowledge this minimum-scope access is logged for security review.")
+                        </label>
+                        <span asp-validation-for="RequestInput.ConfirmEmergencyNeed" class="text-danger small d-block"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-danger btn-sm fw-semibold">
+                        @T.Pick("تفعيل وصول Break-Glass (٣٠ دقيقة)", "Grant Break-Glass Access (30 Min)")
+                    </button>
+                </form>
+            }
+            else if (!string.IsNullOrWhiteSpace(Model.Query))
+            {
+                <p class="text-muted small mb-0">@T.Pick("لم يتم العثور على مرضى مطابقين للبحث.", "No matching synthetic patients found.")</p>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="ml-card p-3">
+            <h2 class="h6 fw-bold text-primary mb-3">@T.Pick("طلباتك الأخيرة (Break-Glass)", "Your Recent Break-Glass Requests")</h2>
+            @if (Model.MyRecentGrants.Count == 0)
+            {
+                <p class="text-muted small mb-0">@T.Pick("لا توجد طلبات مسجلة.", "No Break-Glass requests recorded yet.")</p>
+            }
+            else
+            {
+                <div class="list-group list-group-flush small">
+                    @foreach (var g in Model.MyRecentGrants)
+                    {
+                        var isActive = g.ExpiresAtUtc > DateTime.UtcNow;
+                        <div class="list-group-item px-0">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong class="ltr-inline">@g.AccessNumber</strong>
+                                <span class="badge @(isActive ? "bg-danger" : "bg-secondary")">@(isActive ? T.Pick("نشط", "Active") : T.Pick("منتهي", "Expired"))</span>
+                            </div>
+                            <div class="text-muted">@g.Patient?.PatientIdentifier &middot; @g.Reason</div>
+                            <div class="d-flex justify-content-between align-items-center mt-1">
+                                <span class="text-muted ltr-inline">@g.GrantedAtUtc.ToString("yyyy-MM-dd HH:mm")</span>
+                                @if (isActive)
+                                {
+                                    <a asp-page="/Emergency/BreakGlass" asp-route-accessId="@g.Id" class="btn btn-outline-danger btn-sm py-0 px-2">@T.Pick("عرض", "Open")</a>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

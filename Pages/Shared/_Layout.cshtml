@@ -1,0 +1,351 @@
+﻿@inject UserContextService UserContext
+@{
+    var staff = await UserContext.GetCurrentStaffAsync();
+    var patientCtx = staff is null ? await UserContext.GetCurrentPatientAsync() : null;
+    var currentPath = Context.Request.Path.Value ?? "/";
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+    var nextLang = T.IsArabic ? "en" : "ar";
+    var switchLabel = T.IsArabic ? "English" : "العربية";
+
+    bool IsActive(string prefix) =>
+        prefix == "/"
+            ? currentPath == "/" || currentPath.Equals("/Index", StringComparison.OrdinalIgnoreCase)
+            : currentPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+}
+<!DOCTYPE html>
+<html lang="@T.Lang" dir="@T.Dir">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - @T.Pick("ميدي لينك", "MediLink")</title>
+    @if (T.IsArabic)
+    {
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.rtl.min.css" />
+    }
+    else
+    {
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    }
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+@if (patientCtx is not null)
+{
+    <!-- Separate Patient Portal Shell -->
+    <div class="ml-shell">
+        <aside class="ml-sidebar d-none d-lg-flex" aria-label="@T.Pick("قائمة بوابة المريض", "Patient Portal Navigation")">
+            <div class="ml-brand">
+                <a class="ml-brand-title" asp-page="/Portal/Index">
+                    <span class="badge bg-info text-dark ltr-inline">ML</span>
+                    <span>@T.Pick("ميدي لينك", "MediLink")</span>
+                </a>
+                <div class="ml-brand-sub">@T.Pick("بوابة المريض (للقراءة فقط)", "Patient Portal (Read-Only)")</div>
+            </div>
+
+            <nav class="ml-nav">
+                <div class="ml-nav-section">@T.Pick("حسابي الصحي", "My Account")</div>
+                <a class="ml-nav-link @(IsActive("/Portal/Index") || currentPath.Equals("/Portal", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Portal/Index">
+                    <span>@T.Pick("ملخصي الصحي", "My Health Summary")</span>
+                </a>
+                <a class="ml-nav-link @(IsActive("/Portal/Credentials") ? "active" : "")" asp-page="/Portal/Credentials">
+                    <span>@T.Pick("بيانات الدخول", "Sign-In Credentials")</span>
+                </a>
+                <div class="ml-nav-section mt-3">@T.Pick("المساعدة", "Help")</div>
+                <a class="ml-nav-link @(IsActive("/Help") ? "active" : "")" asp-page="/Help/Index">
+                    <span>@T.Pick("المساعد الذكي", "AI Help Assistant")</span>
+                </a>
+            </nav>
+
+            <div class="p-3 border-top border-secondary border-opacity-25 small">
+                <div class="fw-semibold text-white">@patientCtx.Patient.FullName</div>
+                <div style="color:#93c5fd;">@T.RoleName(AppRoles.Patient)</div>
+                <div class="text-light opacity-75 mt-1">
+                    <span class="ltr-inline">@patientCtx.Patient.PatientIdentifier</span> &middot; @patientCtx.Patient.Hospital?.Name
+                </div>
+            </div>
+        </aside>
+
+        <div class="offcanvas offcanvas-start text-bg-dark d-lg-none" tabindex="-1" id="patientMobileNav" aria-labelledby="patientMobileNavLabel" style="background-color:#0f2537;">
+            <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
+                <h5 class="offcanvas-title" id="patientMobileNavLabel">@T.Pick("بوابة المريض - ميدي لينك", "MediLink Patient Portal")</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="@T.Pick("إغلاق", "Close")"></button>
+            </div>
+            <div class="offcanvas-body d-flex flex-column">
+                <a class="ml-nav-link @(IsActive("/Portal/Index") || currentPath.Equals("/Portal", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Portal/Index">@T.Pick("ملخصي الصحي", "My Health Summary")</a>
+                <a class="ml-nav-link @(IsActive("/Portal/Credentials") ? "active" : "")" asp-page="/Portal/Credentials">@T.Pick("بيانات الدخول", "Sign-In Credentials")</a>
+                <a class="ml-nav-link @(IsActive("/Help") ? "active" : "")" asp-page="/Help/Index">@T.Pick("المساعد الذكي", "AI Help Assistant")</a>
+            </div>
+        </div>
+
+        <div class="ml-main">
+            <div class="ml-proto-banner">
+                <span>
+                    <strong>@T.Pick("نموذج أكاديمي تجريبي:", "Academic Prototype Only:")</strong>
+                    @T.Pick("بوابة قراءة فقط ببيانات افتراضية تجريبية. ليست للاستخدام الطبي الفعلي.", "Read-only synthetic patient portal. Not for real clinical care.")
+                </span>
+            </div>
+
+            <header class="ml-topbar">
+                <div class="d-flex align-items-center gap-2">
+                    <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#patientMobileNav" aria-controls="patientMobileNav">
+                        @T.Pick("القائمة", "Menu")
+                    </button>
+                    <h1 class="h5 mb-0 fw-semibold">@ViewData["Title"]</h1>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="ml-hospital-pill">
+                        <span>@patientCtx.Patient.Hospital?.Name</span>
+                    </span>
+                    <span class="badge bg-info text-dark">@T.Pick("بوابة المريض", "Patient Portal")</span>
+                    <a asp-page="/SetLanguage" asp-route-lang="@nextLang" asp-route-returnUrl="@returnUrl" class="btn btn-outline-primary btn-sm">
+                        @switchLabel
+                    </a>
+                    <form method="post" asp-page="/Account/Logout" class="d-inline">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">@T.Pick("تسجيل الخروج", "Sign Out")</button>
+                    </form>
+                </div>
+            </header>
+
+            <main role="main" class="ml-content">
+                @if (TempData["SuccessMessage"] is string successMsg)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        @successMsg
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@T.Pick("إغلاق", "Close")"></button>
+                    </div>
+                }
+                @if (TempData["ErrorMessage"] is string errorMsg)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        @errorMsg
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@T.Pick("إغلاق", "Close")"></button>
+                    </div>
+                }
+
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+}
+else if (staff is null)
+{
+    <div class="ml-login-wrapper">
+        <main role="main" class="w-100">
+            @RenderBody()
+        </main>
+    </div>
+}
+else
+{
+    <div class="ml-shell">
+        <aside class="ml-sidebar d-none d-lg-flex" aria-label="@T.Pick("القائمة الرئيسية", "Primary Navigation")">
+            <div class="ml-brand">
+                <a class="ml-brand-title" asp-page="/Index">
+                    <span class="badge bg-info text-dark ltr-inline">ML</span>
+                    <span>@T.Pick("ميدي لينك", "MediLink")</span>
+                </a>
+                <div class="ml-brand-sub">@T.Pick("التاريخ المرضي الموحد وتحويلات الطوارئ", "Unified History & Emergency Referral")</div>
+            </div>
+
+            <nav class="ml-nav">
+                <div class="ml-nav-section">@T.Pick("مساحة العمل", "Workspace")</div>
+                <a class="ml-nav-link @(IsActive("/") ? "active" : "")" asp-page="/Index">
+                    <span>@T.Pick("نظرة عامة", "Overview")</span>
+                </a>
+
+                @if (staff.IsDoctor || staff.IsNurse)
+                {
+                    <a class="ml-nav-link @(IsActive("/Emergency") ? "active" : "")" asp-page="/Emergency/Intake">
+                        <span>@T.Pick("استقبال الطوارئ", "Emergency Intake")</span>
+                    </a>
+                    <a class="ml-nav-link @(IsActive("/Patients") ? "active" : "")" asp-page="/Patients/Index">
+                        <span>@T.Pick("المرضى", "Patients")</span>
+                    </a>
+                }
+
+                @if (staff.IsDoctor || staff.IsNurse || staff.IsReceivingStaff || staff.IsHospitalAdmin)
+                {
+                    <a class="ml-nav-link @(IsActive("/Referrals") ? "active" : "")" asp-page="/Referrals/Index">
+                        <span>@T.Pick("التحويلات", "Referrals")</span>
+                    </a>
+                }
+
+                <a class="ml-nav-link @(IsActive("/Reports") ? "active" : "")" asp-page="/Reports/Index">
+                    <span>@T.Pick("التقارير", "Reports")</span>
+                </a>
+
+                @if (staff.IsItSecurityAdmin || staff.IsHospitalAdmin)
+                {
+                    <div class="ml-nav-section mt-3">@T.Pick("الأمن والإدارة", "Security & Administration")</div>
+                }
+
+                @if (staff.IsItSecurityAdmin || staff.IsHospitalAdmin)
+                {
+                    <a class="ml-nav-link @(IsActive("/AuditLog") ? "active" : "")" asp-page="/AuditLog/Index">
+                        <span>@T.Pick("سجل المراجعة", "Audit Log")</span>
+                    </a>
+                }
+                @if (staff.IsItSecurityAdmin)
+                {
+                    <a class="ml-nav-link @(IsActive("/Emergency/BreakGlassReview") ? "active" : "")" asp-page="/Emergency/BreakGlassReview">
+                        <span>@T.Pick("مراجعة Break-Glass", "Break-Glass Review")</span>
+                    </a>
+                }
+
+                @if (staff.IsHospitalAdmin)
+                {
+                    <a class="ml-nav-link @(IsActive("/Admin/Users") ? "active" : "")" asp-page="/Admin/Users/Index">
+                        <span>@T.Pick("إدارة المستخدمين", "User Management")</span>
+                    </a>
+                    <a class="ml-nav-link @(IsActive("/Admin/PatientAccounts") ? "active" : "")" asp-page="/Admin/PatientAccounts">
+                        <span>@T.Pick("حسابات المرضى", "Patient Accounts")</span>
+                    </a>
+                }
+
+                <div class="ml-nav-section mt-3">@T.Pick("النموذج التجريبي", "Prototype")</div>
+                <a class="ml-nav-link @(IsActive("/Settings") ? "active" : "")" asp-page="/Settings/Index">
+                    <span>@T.Pick("الإعدادات / بيانات العرض", "Settings / Demo Info")</span>
+                </a>
+                <a class="ml-nav-link @(IsActive("/Help") ? "active" : "")" asp-page="/Help/Index">
+                    <span>@T.Pick("المساعد الذكي", "AI Help Assistant")</span>
+                </a>
+            </nav>
+
+            <div class="p-3 border-top border-secondary border-opacity-25 small">
+                <div class="fw-semibold text-white">@staff.User.FullName</div>
+                <div style="color:#93c5fd;">@T.RoleName(staff.Role)</div>
+                <div class="text-light opacity-75 mt-1">@staff.Hospital.Name (<span class="ltr-inline">@staff.Hospital.Code</span>)</div>
+            </div>
+        </aside>
+
+        <!-- Mobile / Tablet Offcanvas Navigation -->
+        <div class="offcanvas offcanvas-start text-bg-dark d-lg-none" tabindex="-1" id="mobileNav" aria-labelledby="mobileNavLabel" style="background-color:#0f2537;">
+            <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
+                <h5 class="offcanvas-title" id="mobileNavLabel">@T.Pick("ميدي لينك", "MediLink")</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="@T.Pick("إغلاق", "Close")"></button>
+            </div>
+            <div class="offcanvas-body d-flex flex-column">
+                <a class="ml-nav-link @(IsActive("/") ? "active" : "")" asp-page="/Index">@T.Pick("نظرة عامة", "Overview")</a>
+                @if (staff.IsDoctor || staff.IsNurse)
+                {
+                    <a class="ml-nav-link @(IsActive("/Emergency") ? "active" : "")" asp-page="/Emergency/Intake">@T.Pick("استقبال الطوارئ", "Emergency Intake")</a>
+                    <a class="ml-nav-link @(IsActive("/Patients") ? "active" : "")" asp-page="/Patients/Index">@T.Pick("المرضى", "Patients")</a>
+                }
+                @if (staff.IsDoctor || staff.IsNurse || staff.IsReceivingStaff || staff.IsHospitalAdmin)
+                {
+                    <a class="ml-nav-link @(IsActive("/Referrals") ? "active" : "")" asp-page="/Referrals/Index">@T.Pick("التحويلات", "Referrals")</a>
+                }
+                <a class="ml-nav-link @(IsActive("/Reports") ? "active" : "")" asp-page="/Reports/Index">@T.Pick("التقارير", "Reports")</a>
+                @if (staff.IsItSecurityAdmin || staff.IsHospitalAdmin)
+                {
+                    <a class="ml-nav-link @(IsActive("/AuditLog") ? "active" : "")" asp-page="/AuditLog/Index">@T.Pick("سجل المراجعة", "Audit Log")</a>
+                }
+                @if (staff.IsItSecurityAdmin)
+                {
+                    <a class="ml-nav-link @(IsActive("/Emergency/BreakGlassReview") ? "active" : "")" asp-page="/Emergency/BreakGlassReview">@T.Pick("مراجعة Break-Glass", "Break-Glass Review")</a>
+                }
+                @if (staff.IsHospitalAdmin)
+                {
+                    <a class="ml-nav-link @(IsActive("/Admin/Users") ? "active" : "")" asp-page="/Admin/Users/Index">@T.Pick("إدارة المستخدمين", "User Management")</a>
+                    <a class="ml-nav-link @(IsActive("/Admin/PatientAccounts") ? "active" : "")" asp-page="/Admin/PatientAccounts">@T.Pick("حسابات المرضى", "Patient Accounts")</a>
+                }
+                <a class="ml-nav-link @(IsActive("/Settings") ? "active" : "")" asp-page="/Settings/Index">@T.Pick("الإعدادات / بيانات العرض", "Settings / Demo Info")</a>
+                <a class="ml-nav-link @(IsActive("/Help") ? "active" : "")" asp-page="/Help/Index">@T.Pick("المساعد الذكي", "AI Help Assistant")</a>
+            </div>
+        </div>
+
+        <div class="ml-main">
+            <div class="ml-proto-banner">
+                <span>
+                    <strong>@T.Pick("نموذج أكاديمي تجريبي:", "Academic Prototype Only:")</strong>
+                    @T.Pick("يعمل ببيانات مرضى وطاقم افتراضية بين مستشفيين افتراضيين فقط، ولا يرتبط بأي جهة حقيقية.", "Uses synthetic data between two virtual hospitals only. Not for clinical care.")
+                </span>
+                <span>@T.Pick("أدوات الذكاء الاصطناعي مساعدة فقط — دون تشخيص أو وصف علاج.", "AI tools are assistive only — no diagnosis or treatment advice.")</span>
+            </div>
+
+            <header class="ml-topbar">
+                <div class="d-flex align-items-center gap-2">
+                    <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileNav" aria-controls="mobileNav">
+                        @T.Pick("القائمة", "Menu")
+                    </button>
+                    <h1 class="h5 mb-0 fw-semibold">@ViewData["Title"]</h1>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="ml-hospital-pill">
+                        <span>@staff.Hospital.Name</span>
+                        <span class="fw-normal">(<span class="ltr-inline">@staff.Hospital.Code</span>)</span>
+                    </span>
+                    <span class="badge bg-secondary">@T.RoleName(staff.Role)</span>
+                    <a asp-page="/SetLanguage" asp-route-lang="@nextLang" asp-route-returnUrl="@returnUrl" class="btn btn-outline-primary btn-sm">
+                        @switchLabel
+                    </a>
+                    <form method="post" asp-page="/Account/Logout" class="d-inline">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">@T.Pick("تسجيل الخروج", "Sign Out")</button>
+                    </form>
+                </div>
+            </header>
+
+            <main role="main" class="ml-content">
+                @if (TempData["SuccessMessage"] is string successMsg)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        @successMsg
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@T.Pick("إغلاق", "Close")"></button>
+                    </div>
+                }
+                @if (TempData["ErrorMessage"] is string errorMsg)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        @errorMsg
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@T.Pick("إغلاق", "Close")"></button>
+                    </div>
+                }
+
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+}
+
+@if ((staff is not null || patientCtx is not null) && !IsActive("/Help"))
+{
+    ViewData["HelpDrawerMode"] = true;
+    <button type="button"
+            class="btn btn-primary ml-help-fab shadow no-print"
+            data-bs-toggle="offcanvas"
+            data-bs-target="#helpAssistantDrawer"
+            aria-controls="helpAssistantDrawer"
+            aria-label="@T.Pick("فتح المساعد الذكي", "Open AI Help Assistant")">
+        <span class="badge bg-info text-dark ltr-inline">AI</span>
+        <span>@T.Pick("المساعد الذكي", "AI Help")</span>
+    </button>
+
+    <div class="offcanvas offcanvas-end ml-help-offcanvas no-print"
+         tabindex="-1"
+         id="helpAssistantDrawer"
+         aria-labelledby="helpAssistantDrawerLabel">
+        <div class="offcanvas-header border-bottom">
+            <div>
+                <h2 class="offcanvas-title h6 fw-bold mb-0" id="helpAssistantDrawerLabel">
+                    @T.Pick("المساعد الذكي لميدي لينك", "MediLink AI Help Assistant")
+                </h2>
+                <a asp-page="/Help/Index" class="small text-decoration-none">
+                    @T.Pick("فتح في صفحة كاملة", "Open full page")
+                </a>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="@T.Pick("إغلاق", "Close")"></button>
+        </div>
+        <div class="offcanvas-body d-flex flex-column">
+            <partial name="_HelpChatPanel" />
+        </div>
+    </div>
+}
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

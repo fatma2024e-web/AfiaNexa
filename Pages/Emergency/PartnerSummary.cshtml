@@ -1,0 +1,230 @@
+@page "{patientId:guid}"
+@model MediLink.Pages.Emergency.PartnerSummaryModel
+@{
+    ViewData["Title"] = T.Pick($"ملخص الطوارئ المؤكد · {Model.Patient.PatientIdentifier}", $"Confirmed Emergency Summary · {Model.Patient.PatientIdentifier}");
+    var record = Model.Patient.MedicalRecord;
+    var activeMeds = record?.Medications.Where(m => m.IsActive).ToList() ?? [];
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <a asp-page="/Emergency/Intake" class="btn btn-outline-secondary btn-sm">&larr; @T.Pick("العودة لاستقبال الطوارئ", "Back to Emergency Intake")</a>
+    <span class="badge bg-success">@T.Pick("تم تأكيد الهوية · ملخص طوارئ محدود (بيانات تجريبية)", "Identity Confirmed · Limited Summary (Synthetic)")</span>
+</div>
+
+<div class="alert alert-info small mb-3">
+    <strong>@T.Pick("حفظ المستشفى المصدر:", "Source Record Preserved:")</strong>
+    @T.Pick("يظل المريض مسجلاً في", "Patient remains registered at") <strong>@Model.Patient.Hospital?.Name</strong>
+    @T.Pick("دون إنشاء سجل مكرر. سياق الرعاية في", "without creating a duplicate record. Care context at") <strong>@Model.Staff.Hospital.Name</strong>: <em>@Model.ActiveCareContext</em>
+</div>
+
+<div class="ml-card p-3 mb-3">
+    <div class="row g-2 small">
+        <div class="col-md-3"><span class="text-muted">@T.Pick("معرّف المريض:", "Patient ID:")</span> <strong class="ltr-inline">@Model.Patient.PatientIdentifier</strong></div>
+        <div class="col-md-3"><span class="text-muted">@T.Pick("الاسم:", "Name:")</span> <strong>@Model.Patient.FullName</strong></div>
+        <div class="col-md-3"><span class="text-muted">@T.Pick("تاريخ الميلاد:", "DOB:")</span> <strong class="ltr-inline">@Model.Patient.DateOfBirth.ToString("yyyy-MM-dd")</strong></div>
+        <div class="col-md-3"><span class="text-muted">@T.Pick("الرمز التعريفي (مقنّع):", "Demo ID (Masked):")</span> <code class="ltr-inline">@IdentityMaskingHelper.Mask(Model.Patient.SyntheticIdentityNumber)</code></div>
+    </div>
+</div>
+
+<!-- Assistive AI #1: Fast Emergency Medical Summary -->
+<div class="ml-ai-box mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <div>
+            <span class="badge bg-info text-dark me-1">@T.Pick("ذكاء اصطناعي مساعد", "Assistive AI")</span>
+            <strong class="small">@T.Pick("ملخص الطوارئ السريع (من البيانات المسجلة فقط)", "Fast Emergency Summary (Recorded Data Only)")</strong>
+        </div>
+        <form method="post" asp-page-handler="EmergencySummary" asp-route-patientId="@Model.Patient.Id" data-loading-form>
+            <input type="hidden" asp-for="Proof" />
+            <button type="submit" class="btn btn-sm btn-primary">@T.Pick("توليد ملخص الطوارئ السريع", "Generate Fast Emergency Summary")</button>
+        </form>
+    </div>
+    <div class="ml-ai-disclaimer small mb-2">@AssistiveAiService.GetDisclaimer(T.IsArabic)</div>
+
+    @if (Model.FastAiSummary is not null)
+    {
+        <div class="bg-white border rounded p-3 small">
+            <ul class="mb-2">
+                <li><strong>@T.Pick("الحساسيات:", "Allergies:")</strong> <span class="ltr-inline">@Model.FastAiSummary.AllergiesLine</span></li>
+                <li><strong>@T.Pick("الأمراض المزمنة:", "Chronic Conditions:")</strong> <span class="ltr-inline">@Model.FastAiSummary.ConditionsLine</span></li>
+                <li><strong>@T.Pick("الأدوية الحالية:", "Current Medications:")</strong> <span class="ltr-inline">@Model.FastAiSummary.MedicationsLine</span></li>
+            </ul>
+            @if (Model.FastAiSummary.VerifyFlags.Count > 0)
+            {
+                <div class="alert alert-warning py-2 mb-0">
+                    <strong>@T.Pick("تنبيهات التحقق:", "Verification Flags:")</strong>
+                    <ul class="mb-0 mt-1">
+                        @foreach (var flag in Model.FastAiSummary.VerifyFlags)
+                        {
+                            <li>@flag</li>
+                        }
+                    </ul>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-4">
+        <div class="ml-card p-3 h-100 border-danger border-opacity-25">
+            <h2 class="h6 fw-bold text-danger mb-3">@T.Pick("١. الحساسيات", "1. Allergies")</h2>
+            @if (record is null || record.Allergies.Count == 0)
+            {
+                <p class="text-muted small mb-0">@T.Pick("غير مسجل — تحقق مع المريض.", "None recorded — verify if responsive.")</p>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush small">
+                    @foreach (var a in record.Allergies)
+                    {
+                        <li class="list-group-item px-0 d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="fw-bold ltr-inline">@a.Allergen</div>
+                                <div class="text-muted">@T.Pick("التفاعل:", "Reaction:") <span class="ltr-inline">@(string.IsNullOrWhiteSpace(a.Reaction) ? T.Pick("غير مسجل", "Not recorded") : a.Reaction)</span></div>
+                            </div>
+                            <span class="badge badge-severity-@a.Severity">@T.SeverityLabel(a.Severity)</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="ml-card p-3 h-100">
+            <h2 class="h6 fw-bold text-primary mb-3">@T.Pick("٢. الأمراض المزمنة", "2. Chronic Conditions")</h2>
+            @if (record is null || record.Conditions.Count == 0)
+            {
+                <p class="text-muted small mb-0">@T.Pick("غير مسجل.", "None recorded.")</p>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush small">
+                    @foreach (var c in record.Conditions)
+                    {
+                        <li class="list-group-item px-0 d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="fw-semibold ltr-inline">@c.ConditionName</div>
+                                @if (!string.IsNullOrWhiteSpace(c.Notes))
+                                {
+                                    <div class="text-muted">@c.Notes</div>
+                                }
+                            </div>
+                            <span class="badge bg-light text-dark border">@T.ConditionStatusLabel(c.Status)</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="ml-card p-3 h-100">
+            <h2 class="h6 fw-bold text-success mb-3">@T.Pick("٣. الأدوية الحالية", "3. Current Medications")</h2>
+            @if (activeMeds.Count == 0)
+            {
+                <p class="text-muted small mb-0">@T.Pick("لا توجد أدوية حالية مسجلة.", "No active medications recorded.")</p>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush small">
+                    @foreach (var m in activeMeds)
+                    {
+                        <li class="list-group-item px-0">
+                            <div class="fw-semibold ltr-inline">@m.MedicationName</div>
+                            <div class="text-muted ltr-inline">
+                                @(m.Dosage ?? "Dosage N/A") &middot; @(m.Frequency ?? "Frequency N/A") @(string.IsNullOrWhiteSpace(m.Route) ? "" : $"· {m.Route}")
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Local Encounter Recording at Receiving Hospital -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="ml-card p-4 h-100">
+            <h2 class="h6 fw-bold text-primary mb-2">
+                @T.Pick($"تسجيل زيارة طوارئ محلية في {Model.Staff.Hospital.Name}", $"Record Local Encounter at {Model.Staff.Hospital.Name}")
+            </h2>
+            <p class="small text-muted mb-3">
+                @T.Pick("تُسجّل الزيارة تحت المستشفى الحالي وترتبط مباشرة بملف المريض الأصلي دون تكرار السجل.", "Saved under your hospital and linked directly to the existing patient record without duplicating it.")
+            </p>
+
+            <form method="post" asp-page-handler="RecordEncounter" asp-route-patientId="@Model.Patient.Id" data-loading-form>
+                <input type="hidden" asp-for="Proof" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+                <div class="mb-2">
+                    <label asp-for="EncounterInput.ChiefComplaint" class="form-label small fw-semibold">@T.Pick("الشكوى الرئيسية", "Chief Complaint")</label>
+                    <input asp-for="EncounterInput.ChiefComplaint" id="EncChiefComplaint" class="form-control" />
+                    <div class="d-flex flex-wrap gap-1 mt-1">
+                        <button type="button" class="btn btn-outline-secondary ml-quick-chip" data-insert-target="EncChiefComplaint" data-insert-text="ضيق حاد في التنفس عند الوصول للطوارئ">ضيق تنفس حاد</button>
+                        <button type="button" class="btn btn-outline-secondary ml-quick-chip" data-insert-target="EncChiefComplaint" data-insert-text="هبوط حاد في سكر الدم مع دوار">هبوط سكر الدم</button>
+                        <button type="button" class="btn btn-outline-secondary ml-quick-chip" data-insert-target="EncChiefComplaint" data-insert-text="ألم حاد في الصدر يتطلب تقييماً عاجلاً">ألم بالصدر</button>
+                    </div>
+                    <span asp-validation-for="EncounterInput.ChiefComplaint" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="EncounterInput.AssessmentOrDiagnosis" class="form-label small fw-semibold">
+                        @(Model.Staff.IsDoctor
+                            ? T.Pick("التشخيص / التقييم السريري (بواسطة الطبيب)", "Doctor-Entered Diagnosis / Assessment")
+                            : T.Pick("ملاحظة فرز تمريضية (غير تشخيصية)", "Nurse Triage Assessment (Non-Diagnostic)"))
+                    </label>
+                    <input asp-for="EncounterInput.AssessmentOrDiagnosis" class="form-control" />
+                    <span asp-validation-for="EncounterInput.AssessmentOrDiagnosis" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="EncounterInput.TreatmentOrFollowUpNotes" class="form-label small fw-semibold">@T.Pick("ملاحظات الرعاية الأولية والمتابعة", "Stabilization / Follow-Up Notes")</label>
+                    <textarea asp-for="EncounterInput.TreatmentOrFollowUpNotes" id="EncFollowUpNotes" class="form-control" rows="3"></textarea>
+                    <div class="d-flex flex-wrap gap-1 mt-1">
+                        <button type="button" class="btn btn-outline-secondary ml-quick-chip" data-insert-target="EncFollowUpNotes" data-insert-text="تم قياس العلامات الحيوية ومراقبة الحالة في قسم الطوارئ.">قياس العلامات الحيوية</button>
+                        <button type="button" class="btn btn-outline-secondary ml-quick-chip" data-insert-target="EncFollowUpNotes" data-insert-text="تمت مراجعة الحساسيات الدوائية قبل أي إجراء أولي.">مراجعة الحساسيات</button>
+                    </div>
+                    <span asp-validation-for="EncounterInput.TreatmentOrFollowUpNotes" class="text-danger small"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-sm fw-semibold">
+                    @T.Pick($"حفظ الزيارة المحلية في {Model.Staff.Hospital.Code}", $"Save Local Encounter at {Model.Staff.Hospital.Code}")
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="ml-card p-4 h-100">
+            <h2 class="h6 fw-bold text-primary mb-3">@T.Pick($"الزيارات الطارئة المسجلة في {Model.Staff.Hospital.Name}", $"Local Emergency Encounters at {Model.Staff.Hospital.Code}")</h2>
+            @if (Model.LocalEncountersToday.Count == 0)
+            {
+                <p class="text-muted small mb-0">@T.Pick("لم تُسجل زيارات طوارئ محلية لهذا المريض في هذا المستشفى بعد.", "No local emergency intake encounters recorded here yet.")</p>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush small">
+                    @foreach (var enc in Model.LocalEncountersToday)
+                    {
+                        <li class="list-group-item px-0">
+                            <div class="d-flex justify-content-between">
+                                <strong class="ltr-inline">@enc.EncounterDateUtc.ToString("yyyy-MM-dd HH:mm") UTC</strong>
+                                <span class="badge bg-light text-dark border">@enc.RecordedByRole</span>
+                            </div>
+                            <div><strong>@T.Pick("الشكوى:", "Complaint:")</strong> @enc.ChiefComplaint</div>
+                            <div><strong>@T.Pick("التقييم:", "Assessment:")</strong> @enc.Diagnosis</div>
+                            <div class="text-muted">@enc.TreatmentOrFollowUpNotes</div>
+                            <div class="text-muted mt-1">@T.Pick("سجّلها:", "Recorded by:") @enc.DoctorUser?.FullName</div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,103 @@
+@page
+@model MediLink.Pages.Emergency.BreakGlassReviewModel
+@{
+    ViewData["Title"] = T.Pick("مراجعة وصول الطوارئ الاستثنائي (Break-Glass)", "Break-Glass Retrospective Security Review");
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <a asp-page="/AuditLog/Index" class="btn btn-outline-secondary btn-sm">&larr; @T.Pick("العودة لسجل المراجعة", "Back to Audit Log")</a>
+    <form method="get" class="d-flex gap-2 align-items-center">
+        <select asp-for="StatusFilter" class="form-select form-select-sm" style="width:auto">
+            <option value="">@T.Pick("كل الحالات", "All Statuses")</option>
+            <option value="@BreakGlassReviewStatus.PendingReview">@T.Pick("قيد المراجعة", "Pending Review")</option>
+            <option value="@BreakGlassReviewStatus.Approved">@T.Pick("مقبول", "Approved")</option>
+            <option value="@BreakGlassReviewStatus.Flagged">@T.Pick("معلّم للمتابعة", "Flagged")</option>
+        </select>
+        <button type="submit" class="btn btn-sm btn-primary">@T.Pick("تصفية", "Filter")</button>
+    </form>
+</div>
+
+<div class="alert alert-info small mb-3">
+    @T.Pick("مخصص لمسؤول أمن المعلومات فقط لمراجعة كل حالات Break-Glass عبر المستشفيين الافتراضيين دون عرض البيانات السريرية للمرضى.", "Restricted to IT Security Administrators for retrospective review across both virtual hospitals without exposing patient clinical records.")
+</div>
+
+<div class="ml-card p-3">
+    @if (Model.Grants.Count == 0)
+    {
+        <p class="text-muted small mb-0">@T.Pick("لا توجد جلسات Break-Glass مطابقة للتصفية الحالية.", "No Break-Glass access events match the current filter.")</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle small mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>@T.Pick("الرقم", "Access #")</th>
+                        <th>@T.Pick("الطبيب والمستشفى", "Doctor & Facility")</th>
+                        <th>@T.Pick("المريض / النطاق", "Patient / Scope")</th>
+                        <th>@T.Pick("السبب الموثق", "Documented Reason")</th>
+                        <th>@T.Pick("التوقيت", "Granted / Expires (UTC)")</th>
+                        <th>@T.Pick("حالة المراجعة", "Review Status")</th>
+                        <th class="text-end">@T.Pick("قرار المراجعة", "Review Decision")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var g in Model.Grants)
+                    {
+                        <tr>
+                            <td class="fw-semibold ltr-inline">@g.AccessNumber</td>
+                            <td>
+                                <div>@g.RequestedByUser?.FullName</div>
+                                <div class="text-muted ltr-inline">@g.RequestedByUser?.Email &middot; @g.Hospital?.Code</div>
+                            </td>
+                            <td>
+                                <strong class="ltr-inline">@g.Patient?.PatientIdentifier</strong>
+                                @if (g.TemporaryEmergencyCase is not null)
+                                {
+                                    <div class="text-muted ltr-inline">@g.TemporaryEmergencyCase.TempCaseNumber</div>
+                                }
+                                <div class="text-muted ltr-inline">@g.AccessedCategoriesSummary</div>
+                            </td>
+                            <td>@g.Reason</td>
+                            <td class="ltr-inline text-nowrap">
+                                <div>@g.GrantedAtUtc.ToString("yyyy-MM-dd HH:mm")</div>
+                                <div class="text-muted">to @g.ExpiresAtUtc.ToString("HH:mm")</div>
+                            </td>
+                            <td>
+                                @if (g.ReviewStatus == BreakGlassReviewStatus.Approved)
+                                {
+                                    <span class="badge bg-success">@T.Pick("معتمد", "Approved")</span>
+                                }
+                                else if (g.ReviewStatus == BreakGlassReviewStatus.Flagged)
+                                {
+                                    <span class="badge bg-danger">@T.Pick("معلّم للمتابعة", "Flagged")</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark">@T.Pick("قيد المراجعة", "Pending Review")</span>
+                                }
+                                @if (g.ReviewedByUser is not null)
+                                {
+                                    <div class="text-muted mt-1">@g.ReviewedByUser.FullName</div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(g.ReviewNotes))
+                                {
+                                    <div class="text-muted fst-italic">@g.ReviewNotes</div>
+                                }
+                            </td>
+                            <td class="text-end" style="min-width: 220px;">
+                                <form method="post" asp-page-handler="Review" asp-route-id="@g.Id" class="d-flex flex-column gap-1">
+                                    <input type="text" name="ReviewNotes" class="form-control form-control-sm" maxlength="500" placeholder="@T.Pick("ملاحظة المراجعة الأمنية...", "Security review note...")" />
+                                    <div class="d-flex gap-1 justify-content-end">
+                                        <button type="submit" name="decision" value="@BreakGlassReviewStatus.Approved" class="btn btn-outline-success btn-sm">@T.Pick("اعتماد", "Approve")</button>
+                                        <button type="submit" name="decision" value="@BreakGlassReviewStatus.Flagged" class="btn btn-outline-danger btn-sm">@T.Pick("تعليم كمخالف", "Flag")</button>
+                                    </div>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

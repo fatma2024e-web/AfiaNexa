@@ -1,0 +1,58 @@
+@page
+@model MediLink.Pages.Admin.Users.IndexModel
+@{
+    ViewData["Title"] = T.Pick("إدارة حسابات الطاقم", "User Management");
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <p class="text-muted small mb-0">
+        @T.Pick("إدارة حسابات الطاقم المسجلة في:", "Managing staff accounts assigned to:") <strong>@Model.Staff.Hospital.Name</strong>.
+    </p>
+    <div class="d-flex gap-2">
+        <a asp-page="/Admin/PatientAccounts" class="btn btn-outline-secondary btn-sm">@T.Pick("حسابات بوابة المرضى", "Patient Portal Accounts")</a>
+        <a asp-page="/Admin/Users/Create" class="btn btn-primary btn-sm">+ @T.Pick("إنشاء حساب موظف", "Create Staff Account")</a>
+    </div>
+</div>
+
+<div class="ml-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light text-muted">
+                <tr>
+                    <th>@T.Pick("الاسم الكامل", "Full Name")</th>
+                    <th>@T.Pick("البريد الإلكتروني", "Email")</th>
+                    <th>@T.Pick("المسمى الوظيفي", "Job Title")</th>
+                    <th>@T.Pick("الدور", "Role")</th>
+                    <th>@T.Pick("المستشفى", "Hospital")</th>
+                    <th>@T.Pick("الحالة", "Status")</th>
+                    <th class="text-end">@T.Pick("إجراء", "Action")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model.Users)
+                {
+                    <tr>
+                        <td class="fw-semibold">@u.FullName</td>
+                        <td class="ltr-inline">@u.Email</td>
+                        <td>@u.JobTitle</td>
+                        <td><span class="badge bg-light text-dark border">@u.Role</span></td>
+                        <td class="ltr-inline">@u.HospitalCode</td>
+                        <td>
+                            @if (u.IsActive)
+                            {
+                                <span class="badge bg-success">@T.Pick("نشط", "Active")</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">@T.Pick("معطّل", "Inactive")</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <a asp-page="/Admin/Users/Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary">@T.Pick("تعديل / صلاحيات", "Edit / Role")</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

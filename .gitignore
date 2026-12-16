@@ -1,0 +1,12 @@
+
+bin/
+obj/
+*.db
+*.db-shm
+*.db-wal
+.vs/
+appsettings.Production.json
+*.user
+backups/
+.env
+.env.*

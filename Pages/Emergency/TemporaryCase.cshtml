@@ -1,0 +1,251 @@
+@page
+@model MediLink.Pages.Emergency.TemporaryCaseModel
+@{
+    ViewData["Title"] = T.Pick("حالات الطوارئ المؤقتة / غير محددة الهوية", "Temporary / Unidentified Emergency Cases");
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <a asp-page="/Emergency/Intake" class="btn btn-outline-secondary btn-sm">&larr; @T.Pick("العودة لاستقبال الطوارئ", "Back to Emergency Intake")</a>
+    <div class="d-flex gap-2 flex-wrap">
+        @if (Model.Staff.IsDoctor)
+        {
+            <a asp-page="/Emergency/BreakGlass" class="btn btn-outline-danger btn-sm fw-semibold">
+                @T.Pick("وصول الطوارئ الاستثنائي (Break-Glass)", "Break-Glass Emergency Access")
+            </a>
+        }
+        <a asp-page="/Patients/Create" class="btn btn-outline-primary btn-sm">
+            @T.Pick("بعد التحقق من عدم وجود تطابق ← تسجيل مريض جديد", "Verified No Match → Register New Patient")
+        </a>
+    </div>
+</div>
+
+<div class="alert alert-warning small mb-3">
+    <strong>@T.Pick("تنبيه حالة غير مؤكدة الهوية:", "Temporary Unverified Case Boundary:")</strong>
+    @T.Pick("تُحفظ الحالة بوسم (غير محدد / الهوية غير مؤكدة) دون تعطيل الرعاية الطارئة، ولا تُدمج تلقائياً أبداً مع أي سجل مريض.", "Temporary cases are labeled Unidentified / Identity Not Verified so emergency care continues unblocked, and are never auto-merged.")
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.DuplicateWarning))
+{
+    <div class="alert alert-info small mb-3">
+        <strong>@T.Pick("مراجعة التكرار المحتمل:", "Duplicate Review Notice:")</strong> @Model.DuplicateWarning
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="ml-card p-4">
+            <h2 class="h6 fw-bold text-primary mb-3">@T.Pick($"فتح حالة طوارئ مؤقتة ({Model.Staff.Hospital.Name})", $"Open New Temporary Case ({Model.Staff.Hospital.Code})")</h2>
+            <form method="post" asp-page-handler="Create" data-loading-form>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.ApproximateLabel" class="form-label small fw-semibold">@T.Pick("وصف تعريفي مؤقت", "Temporary Synthetic Label")</label>
+                    <input asp-for="Input.ApproximateLabel" id="TempLabel" class="form-control" placeholder="@T.Pick("مثال: مريض مجهول الهوية — سرير طوارئ ٣", "e.g. Unidentified Arrival — Bay 3")" />
+                    <div class="d-flex flex-wrap gap-1 mt-1">
+                        <button type="button" class="btn btn-outline-secondary ml-quick-chip" data-insert-target="TempLabel" data-insert-text="حالة طوارئ غير مؤكدة الهوية — سرير استقبال ١">مجهول الهوية — سرير ١</button>
+                    </div>
+                    <span asp-validation-for="Input.ApproximateLabel" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-sm-6">
+                        <label asp-for="Input.Gender" class="form-label small fw-semibold">@T.Pick("النوع", "Gender")</label>
+                        <select asp-for="Input.Gender" class="form-select">
+                            <option value="Unknown">@T.Pick("غير محدد", "Unknown")</option>
+                            <option value="Female">@T.Pick("أنثى", "Female")</option>
+                            <option value="Male">@T.Pick("ذكر", "Male")</option>
+                            <option value="Other">@T.Pick("أخرى", "Other")</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="Input.EstimatedAgeOrDobNote" class="form-label small fw-semibold">@T.Pick("العمر التقريبي (اختياري)", "Estimated Age (Optional)")</label>
+                        <input asp-for="Input.EstimatedAgeOrDobNote" class="form-control" placeholder="@T.Pick("مثال: حوالي ٤٠ عاماً", "e.g. Approx. 40s")" />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.TriageChiefComplaint" class="form-label small fw-semibold">@T.Pick("سبب الوصول / الشكوى الأساسية", "Triage Chief Complaint")</label>
+                    <input asp-for="Input.TriageChiefComplaint" id="TempComplaint" class="form-control" />
+                    <div class="d-flex flex-wrap gap-1 mt-1">
+                        <button type="button" class="btn btn-outline-secondary ml-quick-chip" data-insert-target="TempComplaint" data-insert-text="فقدان وعي بدون بطاقة QR أو رمز تعريفي">فقدان وعي بدون QR</button>
+                        <button type="button" class="btn btn-outline-secondary ml-quick-chip" data-insert-target="TempComplaint" data-insert-text="إصابة طارئة مع عدم توفر بيانات تعريفية">إصابة طارئة</button>
+                    </div>
+                    <span asp-validation-for="Input.TriageChiefComplaint" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.ActiveCareContext" class="form-label small fw-semibold">@T.Pick("سياق الرعاية النشطة", "Active-Care Context")</label>
+                    <input asp-for="Input.ActiveCareContext" class="form-control" placeholder="@T.Pick("استقرار الحالة الطارئة", "Emergency stabilization")" />
+                    <span asp-validation-for="Input.ActiveCareContext" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.InitialCareNotes" class="form-label small fw-semibold">@T.Pick("ملاحظات مبدئية (اختياري)", "Initial Notes (Optional)")</label>
+                    <textarea asp-for="Input.InitialCareNotes" class="form-control" rows="2"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-warning btn-sm fw-semibold">
+                    @T.Pick("إنشاء حالة طوارئ مؤقتة (الهوية غير مؤكدة)", "Create Temporary Unverified Case")
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="ml-card p-3">
+            <h2 class="h6 fw-bold text-primary mb-3">@T.Pick($"الحالات المؤقتة في {Model.Staff.Hospital.Name} ({Model.Cases.Count})", $"Temporary Cases at {Model.Staff.Hospital.Code} ({Model.Cases.Count})")</h2>
+            @if (Model.Cases.Count == 0)
+            {
+                <p class="text-muted small mb-0">@T.Pick("لا توجد حالات طوارئ مؤقتة مسجلة.", "No temporary emergency cases recorded.")</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle small mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>@T.Pick("رقم الحالة", "Case #")</th>
+                                <th>@T.Pick("التفاصيل والمنشئ", "Label & Creator")</th>
+                                <th>@T.Pick("حالة الهوية", "Identity Status")</th>
+                                <th>@T.Pick("التوقيت", "Created (UTC)")</th>
+                                <th class="text-end">@T.Pick("إجراء", "Action")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var c in Model.Cases)
+                            {
+                                <tr>
+                                    <td class="fw-semibold ltr-inline">@c.TempCaseNumber</td>
+                                    <td>
+                                        <div class="fw-semibold">@c.ApproximateLabel</div>
+                                        <div class="text-muted">@c.TriageChiefComplaint</div>
+                                        @if (!string.IsNullOrWhiteSpace(c.InitialCareNotes))
+                                        {
+                                            <div class="text-muted fst-italic">@c.InitialCareNotes</div>
+                                        }
+                                        <div class="text-muted">@T.Pick("أنشأها:", "Created by:") @c.CreatedByUser?.FullName (@c.CreatedByRole)</div>
+                                    </td>
+                                    <td>
+                                        @if (c.IdentityStatus == "DuplicateMerged" && c.DuplicateOfCase is not null)
+                                        {
+                                            <span class="badge bg-info text-dark">@T.Pick("مكررة ومدمجة بأمان", "Duplicate Merged")</span>
+                                            <div class="mt-1 small">@T.Pick("تتبع الحالة:", "Primary:") <strong class="ltr-inline">@c.DuplicateOfCase.TempCaseNumber</strong></div>
+                                        }
+                                        else if (c.LinkedPatientId.HasValue && c.LinkedPatient is not null)
+                                        {
+                                            <span class="badge bg-success">@T.Pick("تم تأكيد الهوية والربط", "Verified & Linked")</span>
+                                            <div class="mt-1">@c.LinkedPatient.FullName (<span class="ltr-inline">@c.LinkedPatient.PatientIdentifier</span>)</div>
+                                            @if (c.LinkedByUser is not null && c.LinkedAtUtc.HasValue)
+                                            {
+                                                <div class="text-muted small">@T.Pick("بواسطة:", "By:") @c.LinkedByUser.FullName &middot; <span class="ltr-inline">@c.LinkedAtUtc.Value.ToString("yyyy-MM-dd HH:mm")</span></div>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning text-dark">@T.Pick("غير محدد / الهوية غير مؤكدة", "Unidentified / Identity Not Verified")</span>
+                                            @if (c.IsResolved)
+                                            {
+                                                <span class="badge bg-secondary ms-1">@T.Pick("مغلقة", "Closed")</span>
+                                            }
+                                        }
+                                    </td>
+                                    <td class="text-nowrap ltr-inline">@c.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                                    <td class="text-end" style="min-width: 240px;">
+                                        @if (!c.IsResolved)
+                                        {
+                                            @if (Model.Staff.IsDoctor)
+                                            {
+                                                <form method="post" asp-page-handler="FindPatientForMerge" asp-route-id="@c.Id" class="d-flex gap-1 justify-content-end mb-2">
+                                                    <input name="MergeSearchQuery"
+                                                           value="@(Model.MergeCaseId == c.Id ? Model.MergeSearchQuery : "")"
+                                                           class="form-control form-control-sm"
+                                                           style="max-width: 170px"
+                                                           placeholder="@T.Pick("SJ-1001 أو الاسم...", "SJ-1001 or name...")"
+                                                           aria-label="@T.Pick("بحث عن مريض مرشح", "Search candidate patient")" />
+                                                    <button type="submit" class="btn btn-outline-primary btn-sm">@T.Pick("بحث للتحقق", "Verify Search")</button>
+                                                </form>
+
+                                                @if (Model.MergeCaseId == c.Id && Model.MergeError is not null)
+                                                {
+                                                    <div class="alert alert-warning small py-1 px-2 text-start">@Model.MergeError</div>
+                                                }
+
+                                                @if (Model.MergeCaseId == c.Id && Model.MergeCandidates.Count > 0)
+                                                {
+                                                    <div class="border rounded p-2 mb-2 text-start bg-light">
+                                                        <div class="small fw-bold text-warning-emphasis mb-1">
+                                                            @T.Pick($"المرشحون غير المؤكدين ({Model.MergeCandidates.Count}) — اختري السجل الصحيح وأكدي الهوية:", $"Unverified Candidates ({Model.MergeCandidates.Count}) — Select exact patient & confirm identity:")
+                                                        </div>
+                                                        <form method="post" asp-page-handler="Merge">
+                                                            <input type="hidden" name="MergeCaseId" value="@c.Id" />
+                                                            @foreach (var cand in Model.MergeCandidates)
+                                                            {
+                                                                <label class="d-block border rounded bg-white p-2 mb-1 small">
+                                                                    <input type="radio" name="MergePatientId" value="@cand.PatientId" class="form-check-input me-1" required />
+                                                                    <strong>@cand.FullName</strong> (<span class="ltr-inline">@cand.PatientIdentifier</span>)
+                                                                    <div class="text-muted">
+                                                                        DOB: <span class="ltr-inline">@cand.DateOfBirth.ToString("yyyy-MM-dd")</span> &middot;
+                                                                        @T.GenderLabel(cand.Gender) &middot;
+                                                                        ID: <code class="ltr-inline">@cand.MaskedSyntheticId</code> &middot;
+                                                                        @cand.HospitalCode
+                                                                        @if (cand.IsPartnerHospital)
+                                                                        {
+                                                                            <span class="badge bg-info text-dark">@T.Pick("مستشفى شريك", "Partner")</span>
+                                                                        }
+                                                                    </div>
+                                                                    @if (cand.ExistingLinkedCasesCount > 0)
+                                                                    {
+                                                                        <div class="text-danger fw-semibold mt-1">
+                                                                            @T.Pick($"تنبيه تكرار: مرتبط بالفعل بـ {cand.ExistingLinkedCasesCount} حالة مؤقتة.", $"Duplicate alert: already linked to {cand.ExistingLinkedCasesCount} temporary case(s).")
+                                                                        </div>
+                                                                    }
+                                                                </label>
+                                                            }
+                                                            <input type="text" name="LinkVerificationNotes" class="form-control form-control-sm mt-2" maxlength="400" placeholder="@T.Pick("طريقة/ملاحظة التحقق (اختياري)", "Verification note (optional)")" />
+                                                            <label class="form-check small my-2">
+                                                                <input class="form-check-input" type="checkbox" name="ConfirmIdentity" value="true" required />
+                                                                <span class="form-check-label fw-semibold">@T.Pick("تأكدت من الهوية وأصرح بربط الحالة بهذا السجل.", "I verified the identity and authorize permanent linking.")</span>
+                                                            </label>
+                                                            <button type="submit" class="btn btn-success btn-sm">@T.Pick("تأكيد الربط وحفظ السجل", "Confirm Link & Preserve History")</button>
+                                                        </form>
+                                                    </div>
+                                                }
+                                            }
+
+                                            @if (Model.OpenDuplicateTargets.Any(t => t.Id != c.Id))
+                                            {
+                                                <form method="post" asp-page-handler="MarkDuplicate" asp-route-id="@c.Id" class="d-flex gap-1 justify-content-end mb-2">
+                                                    <select name="DuplicatePrimaryCaseId" class="form-select form-select-sm" style="max-width: 155px" aria-label="@T.Pick("الحالة الأساسية", "Primary case")">
+                                                        @foreach (var primary in Model.OpenDuplicateTargets.Where(t => t.Id != c.Id))
+                                                        {
+                                                            <option value="@primary.Id">@primary.TempCaseNumber</option>
+                                                        }
+                                                    </select>
+                                                    <button type="submit" class="btn btn-outline-info btn-sm"
+                                                            data-confirm="@T.Pick($"تحديد {c.TempCaseNumber} كحالة مكررة ودمجها مع الحالة الأساسية؟", $"Mark {c.TempCaseNumber} as duplicate of the selected primary case?")">
+                                                        @T.Pick("حل تكرار", "Merge Dup")
+                                                    </button>
+                                                </form>
+                                            }
+
+                                            <form method="post" asp-page-handler="Resolve" asp-route-id="@c.Id" class="d-inline">
+                                                <button type="submit" class="btn btn-outline-secondary btn-sm"
+                                                        data-confirm="@T.Pick($"هل تريد إغلاق الحالة المؤقتة {c.TempCaseNumber} بدون ربطها بمريض؟", $"Close temporary case {c.TempCaseNumber} without linking it to a patient?")">
+                                                    @T.Pick("إغلاق بدون ربط", "Close without linking")
+                                                </button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

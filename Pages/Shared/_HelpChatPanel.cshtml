@@ -1,0 +1,85 @@
+@{
+    var isDrawer = ViewData["HelpDrawerMode"] is true;
+    var userKey = User.Identity?.Name ?? "authenticated";
+    var endpointUrl = Url.Page("/Help/Index", "Ask") ?? "/Help?handler=Ask";
+    var isPatientPortal = User.IsInRole(AppRoles.Patient);
+}
+<div class="ml-help-chat @(isDrawer ? "ml-help-chat-drawer" : "ml-help-chat-page")"
+     data-help-chat
+     data-help-endpoint="@endpointUrl"
+     data-help-user="@userKey">
+
+    <div class="ml-ai-disclaimer mb-3 d-flex align-items-start justify-content-between gap-2 flex-wrap">
+        <div>
+            <strong>@T.Pick("مساعد ميدي لينك الذكي (التوثيق + البيانات المصرح بها):", "MediLink Operational & Documentation AI:")</strong>
+            <span>@T.Pick("يجيب عن ميزات النظام من الوثائق الرسمية، ويستعلم عن البيانات التشغيلية الحية (مثل التحويلات والمهام) ضمن صلاحياتك ومستشفاك فقط. لا يشخص ولا يوصي بعلاج.", "Answers project questions from official docs and retrieves authorized live hospital operational data (referrals, tasks, counts) within your role and hospital scope. Read-only and non-diagnostic.")</span>
+        </div>
+        <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" data-help-clear>
+            @T.Pick("محادثة جديدة", "New Conversation")
+        </button>
+    </div>
+
+    <div class="mb-2">
+        <div class="small text-muted mb-1 fw-semibold">@T.Pick("أوامر وأسئلة مقترحة:", "Suggested operational & help prompts:")</div>
+        <div class="d-flex flex-wrap gap-1">
+            @if (!isPatientPortal)
+            {
+                <button type="button" class="btn btn-outline-primary btn-sm ml-quick-chip" data-help-chip="Show my pending referrals.">
+                    @T.Pick("اعرض التحويلات المعلقة", "Show my pending referrals")
+                </button>
+                <button type="button" class="btn btn-outline-primary btn-sm ml-quick-chip" data-help-chip="What referrals are waiting for acceptance?">
+                    @T.Pick("التحويلات بانتظار القبول", "Referrals waiting for acceptance")
+                </button>
+                <button type="button" class="btn btn-outline-primary btn-sm ml-quick-chip" data-help-chip="Do I have any referrals that need my attention?">
+                    @T.Pick("ما المهام التي تتطلب انتباهي؟", "Tasks needing my attention")
+                </button>
+                <button type="button" class="btn btn-outline-primary btn-sm ml-quick-chip" data-help-chip="How many patients are currently registered at my hospital?">
+                    @T.Pick("كم عدد مرضى مستشفاي؟", "Registered patients at my hospital")
+                </button>
+                <button type="button" class="btn btn-outline-primary btn-sm ml-quick-chip" data-help-chip="Show recent referral activity.">
+                    @T.Pick("أحدث نشاط التحويلات", "Recent referral activity")
+                </button>
+            }
+            <button type="button" class="btn btn-outline-secondary btn-sm ml-quick-chip" data-help-chip="What is MediLink?">
+                @T.Pick("ما هو ميدي لينك؟", "What is MediLink?")
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm ml-quick-chip" data-help-chip="How can I register an unidentified patient?">
+                @T.Pick("كيف أسجل مريضاً مجهول الهوية؟", "Explain emergency registration")
+            </button>
+        </div>
+    </div>
+
+    <div class="ml-chat-messages" data-help-messages role="log" aria-live="polite" aria-label="@T.Pick("سجل المحادثة", "Chat Conversation")">
+        <div class="ml-chat-empty text-center text-muted small py-4" data-help-empty>
+            <div class="fw-semibold text-dark mb-1">@T.Pick("مرحباً بك في مساعد ميدي لينك", "Welcome to the MediLink AI Assistant")</div>
+            <div>@T.Pick("اسأل عن التحويلات المعلقة، حالة تحويل محدد، مهامك الحالية، أو كيفية استخدام النظام.", "Ask about pending referrals, a referral status (e.g. REF-2026-0001), your pending tasks, or how MediLink works.")</div>
+        </div>
+    </div>
+
+    <div class="ml-chat-loading d-none" data-help-loading aria-live="polite">
+        <span class="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true"></span>
+        <span>@T.Pick("جاري معالجة الطلب وتطبيق التحقق الأمني...", "Processing request and verifying permissions...")</span>
+    </div>
+
+    <div class="alert alert-danger py-2 px-3 small mt-2 mb-0 d-none" role="alert" data-help-error></div>
+
+    <form class="ml-chat-form mt-3" data-help-form novalidate>
+        @Html.AntiForgeryToken()
+        <div class="input-group">
+            <label class="visually-hidden" for="@(isDrawer ? "helpDrawerInput" : "helpPageInput")">
+                @T.Pick("اكتب سؤالك حول ميدي لينك", "Ask a question about MediLink")
+            </label>
+            <input type="text"
+                   id="@(isDrawer ? "helpDrawerInput" : "helpPageInput")"
+                   dir="auto"
+                   class="form-control"
+                   maxlength="2000"
+                   autocomplete="off"
+                   placeholder="@T.Pick("اسأل عن البيانات التشغيلية أو وثائق ميدي لينك...", "Ask about live referrals/tasks or MediLink documentation...")"
+                   data-help-input />
+            <button type="submit" class="btn btn-primary px-3 fw-semibold" data-help-submit>
+                @T.Pick("إرسال", "Send")
+            </button>
+        </div>
+    </form>
+</div>

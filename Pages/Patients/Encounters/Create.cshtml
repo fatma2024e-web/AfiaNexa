@@ -1,0 +1,69 @@
+@page "{patientId:guid}"
+@model MediLink.Pages.Patients.Encounters.CreateModel
+@{
+    ViewData["Title"] = T.Pick($"تسجيل زيارة سريرية · {Model.Patient.PatientIdentifier}", $"Record Encounter · {Model.Patient.PatientIdentifier}");
+}
+
+<div class="mb-3">
+    <a asp-page="/Patients/Details" asp-route-id="@Model.Patient.Id" class="btn btn-outline-secondary btn-sm">&larr; @T.Pick("العودة لملف المريض", "Back to Patient Profile")</a>
+</div>
+
+<div class="ml-card p-4" style="max-width: 740px;">
+    <div class="mb-3">
+        <span class="badge bg-primary me-2 ltr-inline">@Model.Patient.PatientIdentifier</span>
+        <strong>@Model.Patient.FullName</strong>
+    </div>
+
+    <form method="post" data-loading-form>
+        <input type="hidden" asp-for="Input.PatientId" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+        <div class="mb-3">
+            <label asp-for="Input.EncounterDateUtc" class="form-label fw-semibold">@T.Pick("تاريخ ووقت الزيارة (UTC)", "Encounter Date & Time (UTC)")</label>
+            <input asp-for="Input.EncounterDateUtc" class="form-control ltr-inline text-start" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+            <span asp-validation-for="Input.EncounterDateUtc" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Input.ChiefComplaint" class="form-label fw-semibold">@T.Pick("الشكوى الرئيسية", "Chief Complaint")</label>
+            <input asp-for="Input.ChiefComplaint" id="ChiefComplaintInput" class="form-control" />
+            <div class="d-flex flex-wrap gap-1 mt-1">
+                <button type="button" class="btn btn-outline-secondary ml-quick-chip" data-insert-target="ChiefComplaintInput" data-insert-text="متابعة دورية لحالة مزمنة مستقرة">@T.Pick("متابعة دورية", "Routine follow-up")</button>
+                <button type="button" class="btn btn-outline-secondary ml-quick-chip" data-insert-target="ChiefComplaintInput" data-insert-text="تقييم عاجل لأعراض تنفسية حادة">@T.Pick("أعراض تنفسية", "Respiratory symptoms")</button>
+            </div>
+            <span asp-validation-for="Input.ChiefComplaint" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Input.Diagnosis" class="form-label fw-semibold">@T.Pick("التشخيص المدخل بواسطة الطبيب", "Doctor-Entered Diagnosis")</label>
+            <input asp-for="Input.Diagnosis" class="form-control" placeholder="@T.Pick("التشخيص السريري المعتمد من الطبيب", "Clinician-entered diagnosis")" />
+            <span asp-validation-for="Input.Diagnosis" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Input.TreatmentOrFollowUpNotes" class="form-label fw-semibold">@T.Pick("ملاحظات العلاج والمتابعة", "Treatment or Follow-Up Notes")</label>
+            <textarea asp-for="Input.TreatmentOrFollowUpNotes" id="FollowUpNotesInput" class="form-control" rows="4"></textarea>
+            <div class="d-flex flex-wrap gap-1 mt-1">
+                <button type="button" class="btn btn-outline-secondary ml-quick-chip" data-insert-target="FollowUpNotesInput" data-insert-text="استمرار الخطة العلاجية الحالية مع إعادة التقييم خلال أسبوعين.">@T.Pick("استمرار الخطة", "Continue plan")</button>
+                <button type="button" class="btn btn-outline-secondary ml-quick-chip" data-insert-target="FollowUpNotesInput" data-insert-text="يوصى بتحويل المريض إلى التخصص المناظر في المستشفى الشريك.">@T.Pick("توصية بالتحويل", "Recommend referral")</button>
+            </div>
+            <span asp-validation-for="Input.TreatmentOrFollowUpNotes" class="text-danger small"></span>
+        </div>
+
+        <div class="form-check mb-4">
+            <input asp-for="Input.ReferralRequired" class="form-check-input" />
+            <label asp-for="Input.ReferralRequired" class="form-check-label fw-semibold">
+                @T.Pick("يتطلب تحويلاً للمستشفى الشريك (ينتقل مباشرة لإنشاء التحويل بعد الحفظ)", "Referral Required (redirects to create referral after saving)")
+            </label>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">@T.Pick("حفظ الزيارة", "Save Encounter")</button>
+            <a asp-page="/Patients/Details" asp-route-id="@Model.Patient.Id" class="btn btn-outline-secondary">@T.Pick("إلغاء", "Cancel")</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
